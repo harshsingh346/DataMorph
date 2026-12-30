@@ -12,6 +12,14 @@ export function createInitialState() {
   };
 }
 
+const CANONICAL_TOPICS = new Set(['stack', 'queue', 'linked-list', 'bst', 'sorting', 'searching']);
+
+function normalizeTopic(topic) {
+  if (topic === 'bubble' || topic === 'selection' || topic === 'insertion') return 'sorting';
+  if (topic === 'binary-search') return 'searching';
+  return CANONICAL_TOPICS.has(topic) ? topic : null;
+}
+
 export function loadLearningState() {
   if (typeof window === 'undefined' || !window.localStorage) {
     return createInitialState();
@@ -20,15 +28,19 @@ export function loadLearningState() {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return createInitialState();
     const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return createInitialState();
     const validLangs = ['python', 'javascript', 'c', 'cpp'];
+    const normalizedTopics = Array.isArray(parsed.exploredTopics)
+      ? Array.from(new Set(parsed.exploredTopics.map(normalizeTopic).filter(Boolean)))
+      : [];
     return {
       preferredLanguage: validLangs.includes(parsed.preferredLanguage) ? parsed.preferredLanguage : 'python',
-      exploredTopics: Array.isArray(parsed.exploredTopics) ? parsed.exploredTopics : [],
+      exploredTopics: normalizedTopics,
       completedChallenges: parsed.completedChallenges && typeof parsed.completedChallenges === 'object' ? parsed.completedChallenges : {},
       savedExperiments: Array.isArray(parsed.savedExperiments) ? parsed.savedExperiments : [],
       recentActivity: Array.isArray(parsed.recentActivity) ? parsed.recentActivity : [],
-      streakCount: typeof parsed.streakCount === 'number' ? parsed.streakCount : 0,
-      totalOperationsRun: typeof parsed.totalOperationsRun === 'number' ? parsed.totalOperationsRun : 0,
+      streakCount: typeof parsed.streakCount === 'number' && Number.isFinite(parsed.streakCount) ? parsed.streakCount : 0,
+      totalOperationsRun: typeof parsed.totalOperationsRun === 'number' && Number.isFinite(parsed.totalOperationsRun) ? parsed.totalOperationsRun : 0,
     };
   } catch {
     return createInitialState();
@@ -58,9 +70,10 @@ export function addActivity(state, item) {
 }
 
 export function recordOperation(state, topic, title, detail, kind) {
-  const explored = state.exploredTopics.includes(topic)
-    ? state.exploredTopics
-    : [...state.exploredTopics, topic];
+  const canonical = normalizeTopic(topic);
+  const explored = canonical && !state.exploredTopics.includes(canonical)
+    ? [...state.exploredTopics, canonical]
+    : state.exploredTopics;
   return addActivity(
     {
       ...state,
@@ -91,9 +104,10 @@ export function saveExperimentRecord(state, experiment) {
 }
 
 export function recordChallengeAnswer(state, challengeId, topic, selectedIndex, correct) {
-  const explored = state.exploredTopics.includes(topic)
-    ? state.exploredTopics
-    : [...state.exploredTopics, topic];
+  const canonical = normalizeTopic(topic);
+  const explored = canonical && !state.exploredTopics.includes(canonical)
+    ? [...state.exploredTopics, canonical]
+    : state.exploredTopics;
   const prev = state.completedChallenges[challengeId];
   const nextStreak = correct ? (prev && prev.correct ? state.streakCount : state.streakCount + 1) : 0;
   return addActivity(

@@ -267,7 +267,10 @@ function layoutBST(root) {
   };
 
   visit(root, 0, 320, 140);
-  return { nodes, edges, height: Math.max(250, 94 + maxDepth * 68) };
+  const xs = nodes.map((n) => n.x);
+  const minX = Math.min(0, ...xs.map((x) => x - 36));
+  const maxX = Math.max(640, ...xs.map((x) => x + 36));
+  return { nodes, edges, viewX: minX, viewWidth: maxX - minX, height: Math.max(250, 94 + maxDepth * 68) };
 }
 
 export function renderBST(snapshot) {
@@ -290,7 +293,7 @@ export function renderBST(snapshot) {
     `;
   }
 
-  const { nodes, edges, height } = layoutBST(root);
+  const { nodes, edges, viewX, viewWidth, height } = layoutBST(root);
   const pathSet = new Set(pathValues);
   const visitedSet = new Set(visitedValues);
 
@@ -328,7 +331,7 @@ export function renderBST(snapshot) {
 
   return `
     <div class="viz-stage">
-      <svg viewBox="0 0 640 ${height}" class="bst-svg" role="img" aria-label="Binary Search Tree diagram">
+      <svg viewBox="${viewX} 0 ${viewWidth} ${height}" class="bst-svg" role="img" aria-label="Binary Search Tree diagram">
         ${edgesHtml}
         ${nodesHtml}
       </svg>

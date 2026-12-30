@@ -142,6 +142,7 @@ let currentPage = 'dashboard';
 let mobileMenuOpen = false;
 let playbackTimer = null;
 let heroTimer = null;
+let saveToastTimer = null;
 let heroStep = 0;
 
 // Shared code & Time-Travel state
@@ -212,6 +213,13 @@ function stopHeroTimer() {
   if (heroTimer !== null) {
     clearInterval(heroTimer);
     heroTimer = null;
+  }
+}
+
+function clearSaveToastTimer() {
+  if (saveToastTimer !== null) {
+    clearTimeout(saveToastTimer);
+    saveToastTimer = null;
   }
 }
 
@@ -318,6 +326,7 @@ function setMobileMenu(open) {
 function navigate(page, opts = {}) {
   stopPlayback();
   stopHeroTimer();
+  clearSaveToastTimer();
   savedJustNow = false;
   historyState.confirmClear = false;
   currentPage = page;
@@ -1048,7 +1057,7 @@ function renderReplayRegion() {
   if (!rec) return '';
   const step = rec.steps[historyState.replayStep] || rec.steps[0];
   const visual = step?.snapshot?.kind === 'array'
-    ? renderArrayBars(step.snapshot, step.comparisons || 0, step.swaps || 0, rec.operationKey.startsWith('search') ? 'searching' : 'sorting')
+    ? renderArrayBars(step.snapshot, step.comparisons || 0, step.swaps || 0, String(rec.operationKey || '').startsWith('search') ? 'searching' : 'sorting')
     : renderStructureSnapshot(step?.snapshot);
 
   return `
@@ -1260,6 +1269,11 @@ function buildAlgoTrace(id, dataset, target) {
   }
 }
 
+function parseSafeTarget(raw, fallback = 48) {
+  const parsed = parseNumberInput(raw);
+  return parsed.ok ? parsed.value : fallback;
+}
+
 function switchAlgorithm(id, shouldRender = true) {
   stopPlayback();
   savedJustNow = false;
@@ -1268,7 +1282,7 @@ function switchAlgorithm(id, shouldRender = true) {
   const meta = ALGO_OPTIONS.find((a) => a.id === id) || ALGO_OPTIONS[0];
   const baseData = meta.mode === 'searching' ? DEFAULT_SEARCH_DATA : DEFAULT_SORT_DATA;
   algoState.datasetInput = baseData.join(', ');
-  algoState.trace = buildAlgoTrace(id, baseData, Number(algoState.targetInput) || 48);
+  algoState.trace = buildAlgoTrace(id, baseData, parseSafeTarget(algoState.targetInput, 48));
   algoState.stepIndex = 0;
   if (shouldRender) renderPage();
 }
@@ -1318,7 +1332,7 @@ function randomizeAlgoData() {
   }
   algoState.datasetInput = nums.join(', ');
   algoState.error = null;
-  algoState.trace = buildAlgoTrace(algoState.selected, nums, Number(algoState.targetInput));
+  algoState.trace = buildAlgoTrace(algoState.selected, nums, parseSafeTarget(algoState.targetInput, nums[0]));
   algoState.stepIndex = 0;
   renderPage();
 }
@@ -1343,9 +1357,11 @@ function saveCurrentTrace() {
       steps: algoState.trace.steps,
     }));
   }
+  clearSaveToastTimer();
   savedJustNow = true;
   renderActiveTraceSection();
-  setTimeout(() => {
+  saveToastTimer = setTimeout(() => {
+    saveToastTimer = null;
     savedJustNow = false;
     if (currentPage === 'explorer' || currentPage === 'algorithms') {
       renderActiveTraceSection();
@@ -1366,6 +1382,7 @@ function exportHistoryJson() {
 // ---------- GLOBAL EVENT DELEGATION ----------
 
 document.addEventListener('click', (e) => {
+  if (!(e.target instanceof Element)) return;
   const navBtn = e.target.closest('[data-nav]');
   if (navBtn) {
     navigate(navBtn.dataset.nav);
@@ -1467,6 +1484,7 @@ document.addEventListener('click', (e) => {
     case 'quiz-answer': {
       const id = actionEl.dataset.id;
       const topic = actionEl.dataset.topic;
+      if (!id || !topic) break;
       const optIdx = Number(actionEl.dataset.opt);
       const correctIdx = Number(actionEl.dataset.correct);
       updateLearning(recordChallengeAnswer(learning, id, topic, optIdx, optIdx === correctIdx));
@@ -1493,6 +1511,7 @@ document.addEventListener('click', (e) => {
       break;
     case 'hist-clear-confirm':
       stopPlayback();
+      clearSaveToastTimer();
       historyState.confirmClear = false;
       historyState.replayRecord = null;
       updateLearning(createInitialState());
@@ -1529,6 +1548,7 @@ document.addEventListener('click', (e) => {
 
 document.addEventListener('input', (e) => {
   const t = e.target;
+  if (!(t instanceof HTMLInputElement)) return;
   if (t.id === 'time-travel-scrubber') {
     stopPlayback();
     setActiveStepIndex(Number(t.value));
@@ -1554,6 +1574,7 @@ document.addEventListener('input', (e) => {
 
 document.addEventListener('change', (e) => {
   const t = e.target;
+  if (!(t instanceof HTMLSelectElement)) return;
   if (t.id === 'lab-primary-lang') {
     updateLearning({ ...learning, preferredLanguage: t.value });
     renderPage();
