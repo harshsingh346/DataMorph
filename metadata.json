@@ -1,0 +1,6 @@
+{
+  "name": "DataMorph",
+  "description": "Interactive data structure and algorithm visualizer with Time-Travel stepping and synchronized Python, JavaScript, C, and C++ code execution.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
