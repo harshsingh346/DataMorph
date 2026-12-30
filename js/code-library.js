@@ -1295,6 +1295,416 @@ export const CODE_LIBRARY = {
 }`,
     },
   },
+
+  'graph-dfs': {
+    key: 'graph-dfs',
+    group: 'graph',
+    title: 'Depth-First Search (DFS · Stack)',
+    shortDesc: 'Use an explicit LIFO stack to explore each branch deep before backtracking.',
+    complexity: {
+      best: 'O(V + E)',
+      average: 'O(V + E)',
+      worst: 'O(V + E)',
+      space: 'O(V)',
+      note: 'Uses an explicit stack (or recursion call stack) and a visited set to avoid cycles.',
+    },
+    pseudocode: `1. Push start node onto stack
+2. WHILE stack is not empty DO
+3.   u <- stack.pop()
+4.   IF u is already visited THEN continue
+5.   Mark u visited and record u
+6.   Push each unvisited neighbor v of u onto stack`,
+    code: {
+      python: `def dfs(graph, start):
+    visited = set()
+    stack = [start]
+    order = []
+    while stack:
+        u = stack.pop()
+        if u in visited:
+            continue
+        visited.add(u)
+        order.append(u)
+        for v in reversed(graph[u]):
+            if v not in visited:
+                stack.append(v)
+    return order`,
+      javascript: `function dfs(graph, start) {
+  const visited = new Set();
+  const stack = [start];
+  const order = [];
+  while (stack.length > 0) {
+    const u = stack.pop();
+    if (visited.has(u)) continue;
+    visited.add(u);
+    order.push(u);
+    for (const v of [...graph[u]].reverse()) {
+      if (!visited.has(v)) {
+        stack.push(v);
+      }
+    }
+  }
+  return order;
+}`,
+      c: `void dfs(int adj[V][V], int start) {
+    bool visited[V] = {false};
+    int stack[V * V], top = 0;
+    stack[top++] = start;
+    while (top > 0) {
+        int u = stack[--top];
+        if (visited[u]) continue;
+        visited[u] = true;
+        printf("%c ", 'A' + u);
+        for (int v = V - 1; v >= 0; v--) {
+            if (adj[u][v] && !visited[v]) {
+                stack[top++] = v;
+            }
+        }
+    }
+}`,
+      cpp: `vector<int> dfs(const vector<vector<int>>& adj, int start) {
+    vector<bool> visited(adj.size(), false);
+    stack<int> st;
+    vector<int> order;
+    st.push(start);
+    while (!st.empty()) {
+        int u = st.top(); st.pop();
+        if (visited[u]) continue;
+        visited[u] = true;
+        order.push_back(u);
+        for (int i = (int)adj[u].size() - 1; i >= 0; i--) {
+            int v = adj[u][i];
+            if (!visited[v]) st.push(v);
+        }
+    }
+    return order;
+}`,
+    },
+  },
+
+  'graph-bfs': {
+    key: 'graph-bfs',
+    group: 'graph',
+    title: 'Breadth-First Search (BFS · Queue)',
+    shortDesc: 'Use an explicit FIFO queue to visit nodes level by level.',
+    complexity: {
+      best: 'O(V + E)',
+      average: 'O(V + E)',
+      worst: 'O(V + E)',
+      space: 'O(V)',
+      note: 'Guarantees the shortest path in unweighted graphs by exploring distance layers in order.',
+    },
+    pseudocode: `1. Mark start visited and enqueue start
+2. WHILE queue is not empty DO
+3.   u <- queue.dequeue()
+4.   Record u in traversal order
+5.   FOR each unvisited neighbor v of u DO
+6.     Mark v visited and enqueue v`,
+    code: {
+      python: `def bfs(graph, start):
+    visited = {start}
+    queue = deque([start])
+    order = []
+    while queue:
+        u = queue.popleft()
+        order.append(u)
+        for v in graph[u]:
+            if v not in visited:
+                visited.add(v)
+                queue.append(v)
+    return order`,
+      javascript: `function bfs(graph, start) {
+  const visited = new Set([start]);
+  const queue = [start];
+  const order = [];
+  while (queue.length > 0) {
+    const u = queue.shift();
+    order.push(u);
+    for (const v of graph[u]) {
+      if (!visited.has(v)) {
+        visited.add(v);
+        queue.push(v);
+      }
+    }
+  }
+  return order;
+}`,
+      c: `void bfs(int adj[V][V], int start) {
+    bool visited[V] = {false};
+    int queue[V], head = 0, tail = 0;
+    visited[start] = true;
+    queue[tail++] = start;
+    while (head < tail) {
+        int u = queue[head++];
+        printf("%c ", 'A' + u);
+        for (int v = 0; v < V; v++) {
+            if (adj[u][v] && !visited[v]) {
+                visited[v] = true;
+                queue[tail++] = v;
+            }
+        }
+    }
+}`,
+      cpp: `vector<int> bfs(const vector<vector<int>>& adj, int start) {
+    vector<bool> visited(adj.size(), false);
+    queue<int> q;
+    vector<int> order;
+    visited[start] = true;
+    q.push(start);
+    while (!q.empty()) {
+        int u = q.front(); q.pop();
+        order.push_back(u);
+        for (int v : adj[u]) {
+            if (!visited[v]) {
+                visited[v] = true;
+                q.push(v);
+            }
+        }
+    }
+    return order;
+}`,
+    },
+  },
+
+  'graph-dijkstra': {
+    key: 'graph-dijkstra',
+    group: 'graph',
+    title: "Dijkstra's Algorithm",
+    shortDesc: 'Compute shortest-path distances from a source with non-negative weights.',
+    complexity: {
+      best: 'O((V + E) log V)',
+      average: 'O((V + E) log V)',
+      worst: 'O((V + E) log V)',
+      space: 'O(V)',
+      note: 'Greedy relaxation locks in the closest unsettled vertex on each iteration. Requires non-negative edge weights.',
+    },
+    pseudocode: `1. dist[v] <- INF for all v; dist[start] <- 0
+2. WHILE unvisited nodes remain DO
+3.   u <- unvisited node with smallest dist[u]
+4.   Mark u settled
+5.   FOR each neighbor (v, w) of u DO
+6.     IF dist[u] + w < dist[v] THEN
+7.       dist[v] <- dist[u] + w`,
+    code: {
+      python: `def dijkstra(graph, start):
+    dist = {v: float('inf') for v in graph}
+    dist[start] = 0
+    pq = [(0, start)]
+    while pq:
+        d, u = heapq.heappop(pq)
+        if d > dist[u]:
+            continue
+        for v, w in graph[u]:
+            if dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w
+                heapq.heappush(pq, (dist[v], v))
+    return dist`,
+      javascript: `function dijkstra(graph, start) {
+  const dist = Object.fromEntries(Object.keys(graph).map(k => [k, Infinity]));
+  const settled = new Set();
+  dist[start] = 0;
+  while (settled.size < Object.keys(graph).length) {
+    const u = minUnsettled(dist, settled);
+    if (u === null) break;
+    settled.add(u);
+    for (const [v, w] of graph[u]) {
+      if (dist[u] + w < dist[v]) {
+        dist[v] = dist[u] + w;
+      }
+    }
+  }
+  return dist;
+}`,
+      c: `void dijkstra(int w[V][V], int start, int dist[V]) {
+    bool settled[V] = {false};
+    for (int i = 0; i < V; i++) dist[i] = INF;
+    dist[start] = 0;
+    for (int step = 0; step < V; step++) {
+        int u = minUnsettled(dist, settled);
+        if (u == -1) break;
+        settled[u] = true;
+        for (int v = 0; v < V; v++) {
+            if (w[u][v] > 0 && dist[u] + w[u][v] < dist[v]) {
+                dist[v] = dist[u] + w[u][v];
+            }
+        }
+    }
+}`,
+      cpp: `vector<int> dijkstra(const vector<vector<pair<int,int>>>& adj, int start) {
+    vector<int> dist(adj.size(), INF);
+    priority_queue<pair<int,int>, vector<pair<int,int>>, greater<>> pq;
+    dist[start] = 0;
+    pq.push({0, start});
+    while (!pq.empty()) {
+        auto [d, u] = pq.top(); pq.pop();
+        if (d > dist[u]) continue;
+        for (auto [v, w] : adj[u]) {
+            if (dist[u] + w < dist[v]) {
+                dist[v] = dist[u] + w;
+                pq.push({dist[v], v});
+            }
+        }
+    }
+    return dist;
+}`,
+    },
+  },
+
+  'graph-prim': {
+    key: 'graph-prim',
+    group: 'graph',
+    title: "Prim's Algorithm (MST)",
+    shortDesc: 'Grow a Minimum Spanning Tree by repeatedly picking the cheapest crossing edge.',
+    complexity: {
+      best: 'O((V + E) log V)',
+      average: 'O((V + E) log V)',
+      worst: 'O((V + E) log V)',
+      space: 'O(V)',
+      note: 'Always adds a minimum-weight edge connecting an in-MST vertex to an outside vertex, avoiding cycles.',
+    },
+    pseudocode: `1. Start MST with source node
+2. WHILE MST has fewer than V nodes DO
+3.   Find minimum-weight edge (u, v) crossing the cut
+4.   Add v and edge (u, v) to MST
+5.   Add v's outgoing edges to candidate pool`,
+    code: {
+      python: `def prim_mst(graph, start):
+    visited = {start}
+    mst = []
+    edges = [(w, start, v) for v, w in graph[start]]
+    heapq.heapify(edges)
+    while edges and len(visited) < len(graph):
+        w, u, v = heapq.heappop(edges)
+        if v in visited:
+            continue
+        visited.add(v)
+        mst.append((u, v, w))
+        for nxt, nw in graph[v]:
+            if nxt not in visited:
+                heapq.heappush(edges, (nw, v, nxt))
+    return mst`,
+      javascript: `function primMST(graph, start) {
+  const inMST = new Set([start]);
+  const mst = [];
+  while (inMST.size < Object.keys(graph).length) {
+    let best = null;
+    for (const u of inMST) {
+      for (const [v, w] of graph[u]) {
+        if (!inMST.has(v) && (!best || w < best.w)) {
+          best = { u, v, w };
+        }
+      }
+    }
+    if (!best) break;
+    inMST.add(best.v);
+    mst.push(best);
+  }
+  return mst;
+}`,
+      c: `int primMST(int w[V][V], int start) {
+    bool inMST[V] = {false};
+    int total = 0;
+    inMST[start] = true;
+    for (int e = 0; e < V - 1; e++) {
+        int u = -1, v = -1, minW = INF;
+        for (int i = 0; i < V; i++) {
+            if (!inMST[i]) continue;
+            for (int j = 0; j < V; j++) {
+                if (!inMST[j] && w[i][j] > 0 && w[i][j] < minW) {
+                    minW = w[i][j]; u = i; v = j;
+                }
+            }
+        }
+        if (v == -1) break;
+        inMST[v] = true;
+        total += minW;
+    }
+    return total;
+}`,
+      cpp: `int primMST(const vector<vector<pair<int,int>>>& adj, int start) {
+    vector<bool> inMST(adj.size(), false);
+    priority_queue<pair<int,int>, vector<pair<int,int>>, greater<>> pq;
+    pq.push({0, start});
+    int total = 0;
+    while (!pq.empty()) {
+        auto [w, u] = pq.top(); pq.pop();
+        if (inMST[u]) continue;
+        inMST[u] = true;
+        total += w;
+        for (auto [v, nw] : adj[u]) {
+            if (!inMST[v]) pq.push({nw, v});
+        }
+    }
+    return total;
+}`,
+    },
+  },
+
+  'graph-floyd-warshall': {
+    key: 'graph-floyd-warshall',
+    group: 'graph',
+    title: 'Floyd–Warshall',
+    shortDesc: 'Compute all-pairs shortest paths via dynamic programming over pivot node k.',
+    complexity: {
+      best: 'O(V³)',
+      average: 'O(V³)',
+      worst: 'O(V³)',
+      space: 'O(V²)',
+      note: 'Checks whether routing through intermediate node k improves every pair (i, j). Supports negative edges (without negative cycles).',
+    },
+    pseudocode: `1. Initialize dist matrix from edge weights (0 on diagonal)
+2. FOR k FROM 0 TO V - 1 DO
+3.   FOR i FROM 0 TO V - 1 DO
+4.     FOR j FROM 0 TO V - 1 DO
+5.       IF dist[i][k] + dist[k][j] < dist[i][j] THEN
+6.         dist[i][j] <- dist[i][k] + dist[k][j]`,
+    code: {
+      python: `def floyd_warshall(dist):
+    n = len(dist)
+    for k in range(n):
+        for i in range(n):
+            for j in range(n):
+                if dist[i][k] + dist[k][j] < dist[i][j]:
+                    dist[i][j] = dist[i][k] + dist[k][j]
+    return dist`,
+      javascript: `function floydWarshall(dist) {
+  const n = dist.length;
+  for (let k = 0; k < n; k++) {
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        if (dist[i][k] + dist[k][j] < dist[i][j]) {
+          dist[i][j] = dist[i][k] + dist[k][j];
+        }
+      }
+    }
+  }
+  return dist;
+}`,
+      c: `void floydWarshall(int dist[V][V]) {
+    for (int k = 0; k < V; k++) {
+        for (int i = 0; i < V; i++) {
+            for (int j = 0; j < V; j++) {
+                if (dist[i][k] + dist[k][j] < dist[i][j]) {
+                    dist[i][j] = dist[i][k] + dist[k][j];
+                }
+            }
+        }
+    }
+}`,
+      cpp: `void floydWarshall(vector<vector<int>>& dist) {
+    int n = dist.size();
+    for (int k = 0; k < n; k++) {
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                if (dist[i][k] + dist[k][j] < dist[i][j]) {
+                    dist[i][j] = dist[i][k] + dist[k][j];
+                }
+            }
+        }
+    }
+}`,
+    },
+  },
 };
 
 export const ALL_CODE_KEYS = Object.keys(CODE_LIBRARY);

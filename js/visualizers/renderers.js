@@ -48,6 +48,7 @@ export const ICONS = {
   arrowLeftRight: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
   plusCircle: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
   compass: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+  network: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><line x1="7.3" y1="11" x2="16.7" y2="7"/><line x1="7.3" y1="13" x2="16.7" y2="17"/><line x1="19" y1="8.5" x2="19" y2="15.5"/></svg>',
 };
 
 // ---------- STACK ----------
@@ -340,6 +341,334 @@ export function renderBST(snapshot) {
   `;
 }
 
+export function renderGraph(snapshot, comparisons = 0, updates = 0) {
+  if (!snapshot) return '<div class="viz-stage"><div class="viz-empty">Run a graph algorithm to begin.</div></div>';
+  const {
+    algoMode = 'dfs',
+    nodes = [],
+    edges = [],
+    positions = {},
+    startNode = null,
+    activeNode = null,
+    visitedNodes = [],
+    frontierNodes = [],
+    activeEdge = null,
+    treeEdges = [],
+    rejectedEdge = null,
+    structureLabel = '',
+    structureItems = [],
+    methodOp = '',
+    methodDetail = '',
+    affectedNodes = [],
+    levelMap = null,
+    order = [],
+    distTable = [],
+    mstEdges = [],
+    totalWeight = 0,
+    matrix = null,
+    pivotK = null,
+    checkI = null,
+    checkJ = null,
+    updatedCell = null,
+  } = snapshot;
+
+  const visitedSet = new Set(visitedNodes);
+  const frontierSet = new Set(frontierNodes);
+  const treeEdgeSet = new Set(treeEdges);
+
+  const edgeKeyOf = (u, v) => (u < v ? `${u}-${v}` : `${v}-${u}`);
+  const showWeights = algoMode === 'dijkstra' || algoMode === 'prim' || algoMode === 'floyd-warshall';
+
+  const edgesHtml = edges.map((e) => {
+    const p1 = positions[e.u] || { x: 0, y: 0 };
+    const p2 = positions[e.v] || { x: 0, y: 0 };
+    const ek = edgeKeyOf(e.u, e.v);
+    const isActive = ek === activeEdge;
+    const isTree = treeEdgeSet.has(ek);
+    const isRejected = ek === rejectedEdge;
+
+    let stroke = '#383633';
+    let strokeWidth = 1.75;
+    let dash = '';
+    if (isActive) { stroke = '#f3f1ea'; strokeWidth = 3; }
+    else if (isTree) { stroke = '#a8d5b8'; strokeWidth = 2.75; }
+    else if (isRejected) { stroke = '#c96f77'; strokeWidth = 2; dash = 'stroke-dasharray="5 4"'; }
+
+    const mx = (p1.x + p2.x) / 2;
+    const my = (p1.y + p2.y) / 2;
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const len = Math.hypot(dx, dy) || 1;
+    // Slight perpendicular offset for diagonal/crossed edge readability
+    const ox = (Math.abs(dx) > 40 && Math.abs(dy) > 40) ? (-dy / len) * 10 : 0;
+    const oy = (Math.abs(dx) > 40 && Math.abs(dy) > 40) ? (dx / len) * 10 : 0;
+    const lx = mx + ox;
+    const ly = my + oy;
+
+    const weightHtml = showWeights
+      ? `
+        <g>
+          <rect x="${(lx - 11).toFixed(1)}" y="${(ly - 9).toFixed(1)}" width="22" height="18" rx="4" fill="#0b0b0b" stroke="${isActive ? '#f3f1ea' : isTree ? '#a8d5b8' : '#3a3a3a'}" stroke-width="1" />
+          <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" fill="${isActive ? '#f3f1ea' : isTree ? '#a8d5b8' : '#b5afa3'}" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600">${e.weight}</text>
+        </g>
+      `
+      : '';
+
+    return `
+      <g>
+        <line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${stroke}" stroke-width="${strokeWidth}" ${dash} />
+        ${weightHtml}
+      </g>
+    `;
+  }).join('');
+
+  const nodesHtml = nodes.map((id) => {
+    const p = positions[id] || { x: 300, y: 150 };
+    const isActive = id === activeNode;
+    const isVisited = visitedSet.has(id);
+    const isFrontier = frontierSet.has(id);
+    const isStart = id === startNode;
+
+    let fill = '#181818';
+    let stroke = '#524e46';
+    let textColor = '#f3f1ea';
+    if (isActive) {
+      fill = '#f3f1ea'; stroke = '#f3f1ea'; textColor = '#080808';
+    } else if (isVisited) {
+      fill = '#264734'; stroke = '#a8d5b8'; textColor = '#f3f1ea';
+    } else if (isFrontier) {
+      fill = '#2d281d'; stroke = '#e2c58a'; textColor = '#e2c58a';
+    }
+
+    const startRing = isStart
+      ? `<circle cx="${p.x}" cy="${p.y}" r="25" fill="none" stroke="rgba(243,241,234,0.45)" stroke-dasharray="3 3" stroke-width="1.25" />`
+      : '';
+    const subTag = algoMode === 'floyd-warshall' && activeNode === id
+      ? `<text x="${p.x}" y="${p.y - 27}" text-anchor="middle" fill="#f3f1ea" font-family="'IBM Plex Mono', monospace" font-size="10" font-weight="600">pivot k</text>`
+      : isStart
+        ? `<text x="${p.x}" y="${p.y - 29}" text-anchor="middle" fill="#b5afa3" font-family="'IBM Plex Mono', monospace" font-size="9.5" font-weight="600">SRC</text>`
+        : '';
+
+    const levelTag = algoMode === 'bfs' && levelMap && levelMap[id] !== undefined
+      ? `<text x="${p.x}" y="${p.y + 33}" text-anchor="middle" fill="${isActive ? '#f3f1ea' : '#9c968b'}" font-family="'IBM Plex Mono', monospace" font-size="9.5" font-weight="600">L${levelMap[id]}</text>`
+      : '';
+
+    return `
+      <g>
+        ${startRing}
+        ${subTag}
+        <circle cx="${p.x}" cy="${p.y}" r="20" fill="${fill}" stroke="${stroke}" stroke-width="2" />
+        <text x="${p.x}" y="${p.y + 5}" text-anchor="middle" fill="${textColor}" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="600">${escapeHtml(id)}</text>
+        ${levelTag}
+      </g>
+    `;
+  }).join('');
+
+  let auxHtml = '';
+  if (algoMode === 'dfs') {
+    const topIdx = structureItems.length - 1;
+    const opCls = methodOp === 'PUSH' ? 'is-push' : methodOp === 'POP' ? 'is-pop' : methodOp === 'SKIP' ? 'is-skip' : 'is-done';
+    const opBadgeHtml = methodOp
+      ? `<span class="graph-op-badge ${opCls}">${escapeHtml(methodOp)}</span>`
+      : '';
+    const stackFramesHtml = structureItems.length
+      ? [...structureItems].reverse().map((item, revIdx) => {
+        const realIdx = topIdx - revIdx;
+        const isTop = revIdx === 0;
+        const isDupVisited = visitedSet.has(item);
+        const frameCls = ['graph-stack-frame'];
+        if (isTop) frameCls.push('is-top');
+        if (isDupVisited) frameCls.push('is-dup');
+        const rightHint = isTop
+          ? '<span class="graph-frame-ptr">← TOP</span>'
+          : isDupVisited
+            ? '<span class="graph-frame-dup">visited</span>'
+            : `<span class="graph-frame-idx">[${realIdx}]</span>`;
+        return `
+          <div class="${frameCls.join(' ')}">
+            <span class="graph-frame-val">${escapeHtml(item)}</span>
+            ${rightHint}
+          </div>
+        `;
+      }).join('')
+      : '<div class="graph-stack-empty">Stack is empty</div>';
+    const orderChipsHtml = order.length
+      ? order.map((node, i) => `<span class="graph-order-chip">${escapeHtml(node)}${i < order.length - 1 ? '<span class="graph-order-sep">→</span>' : ''}</span>`).join('')
+      : '<span class="graph-empty-note">—</span>';
+    auxHtml = `
+      <div class="graph-aux-grid graph-aux-stack-layout">
+        <div class="graph-aux-box">
+          <div class="graph-aux-head">
+            <span class="graph-aux-label" style="margin-bottom:0;">${escapeHtml(structureLabel || 'LIFO Stack')} · ${structureItems.length}</span>
+            ${opBadgeHtml}
+          </div>
+          ${methodDetail ? `<div class="graph-op-detail">${escapeHtml(methodDetail)}</div>` : ''}
+          <div class="graph-stack-tower" aria-label="DFS LIFO Stack">
+            ${stackFramesHtml}
+            <div class="graph-stack-base">BOTTOM</div>
+          </div>
+        </div>
+        <div class="graph-aux-box">
+          <div class="graph-aux-head">
+            <span class="graph-aux-label" style="margin-bottom:0;">DFS traversal order</span>
+            <span class="mono graph-aux-count">${order.length} / ${nodes.length}</span>
+          </div>
+          <div class="graph-order-flow">${orderChipsHtml}</div>
+          <div class="graph-method-note">LIFO rule: Last node pushed is the next node popped and expanded.</div>
+        </div>
+      </div>
+    `;
+  } else if (algoMode === 'bfs') {
+    const affectedSet = new Set(affectedNodes);
+    const opCls = methodOp === 'ENQUEUE' ? 'is-push' : methodOp === 'DEQUEUE' ? 'is-pop' : 'is-done';
+    const opBadgeHtml = methodOp
+      ? `<span class="graph-op-badge ${opCls}">${escapeHtml(methodOp)}</span>`
+      : '';
+    const queueCellsHtml = structureItems.length
+      ? structureItems.map((item, idx) => {
+        const isFront = idx === 0;
+        const isRear = idx === structureItems.length - 1;
+        const isNew = methodOp === 'ENQUEUE' && isRear && affectedSet.has(item);
+        const cellCls = ['graph-queue-cell'];
+        if (isFront) cellCls.push('is-front');
+        if (isNew) cellCls.push('is-new');
+        const lvl = levelMap && levelMap[item] !== undefined ? `<span class="graph-cell-lvl">L${levelMap[item]}</span>` : '';
+        const tag = isFront && isRear ? 'F · R' : isFront ? 'FRONT' : isRear ? 'REAR' : '';
+        return `
+          <div class="${cellCls.join(' ')}">
+            ${tag ? `<span class="graph-cell-tag">${tag}</span>` : '<span class="graph-cell-tag">&nbsp;</span>'}
+            <span class="graph-cell-val">${escapeHtml(item)}</span>
+            ${lvl}
+          </div>
+        `;
+      }).join('')
+      : '<div class="graph-queue-empty">Queue is empty</div>';
+    const orderChipsHtml = order.length
+      ? order.map((node, i) => {
+        const lvl = levelMap && levelMap[node] !== undefined ? `<span class="graph-level-pill">L${levelMap[node]}</span>` : '';
+        return `<span class="graph-order-chip">${escapeHtml(node)}${lvl}${i < order.length - 1 ? '<span class="graph-order-sep">→</span>' : ''}</span>`;
+      }).join('')
+      : '<span class="graph-empty-note">—</span>';
+    auxHtml = `
+      <div class="graph-aux-grid graph-aux-queue-layout">
+        <div class="graph-aux-box" style="grid-column:1 / -1;">
+          <div class="graph-aux-head">
+            <span class="graph-aux-label" style="margin-bottom:0;">${escapeHtml(structureLabel || 'FIFO Queue')} · ${structureItems.length}</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              ${methodDetail ? `<span class="graph-op-detail" style="margin:0;">${escapeHtml(methodDetail)}</span>` : ''}
+              ${opBadgeHtml}
+            </div>
+          </div>
+          <div class="graph-queue-lane" aria-label="BFS FIFO Queue">
+            <span class="graph-lane-end">← dequeue</span>
+            <div class="graph-queue-track">${queueCellsHtml}</div>
+            <span class="graph-lane-end">enqueue ←</span>
+          </div>
+        </div>
+        <div class="graph-aux-box" style="grid-column:1 / -1;">
+          <div class="graph-aux-head">
+            <span class="graph-aux-label" style="margin-bottom:0;">BFS level-order traversal</span>
+            <span class="mono graph-aux-count">${order.length} / ${nodes.length} · FIFO</span>
+          </div>
+          <div class="graph-order-flow">${orderChipsHtml}</div>
+        </div>
+      </div>
+    `;
+  } else if (algoMode === 'dijkstra') {
+    const rows = distTable.map((row) => `
+      <tr class="${row.node === activeNode ? 'is-active-row' : visitedSet.has(row.node) ? 'is-settled-row' : ''}">
+        <td class="mono" style="font-weight:600;">${escapeHtml(row.node)}</td>
+        <td class="mono tabular">${escapeHtml(row.dist)}</td>
+        <td class="mono">${escapeHtml(row.prev)}</td>
+      </tr>
+    `).join('');
+    auxHtml = `
+      <div class="graph-table-wrap">
+        <table class="graph-dist-table">
+          <thead>
+            <tr><th>Node</th><th>dist[${escapeHtml(startNode || 'A')} → v]</th><th>Prev</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+  } else if (algoMode === 'prim') {
+    const chips = mstEdges.length
+      ? mstEdges.map((e) => `<span class="graph-token is-mst">${escapeHtml(e.u)}–${escapeHtml(e.v)} (${e.weight})</span>`).join('')
+      : '<span class="graph-empty-note">No edges added yet</span>';
+    auxHtml = `
+      <div class="graph-aux-grid">
+        <div class="graph-aux-box" style="grid-column:1 / -1;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <span class="graph-aux-label" style="margin-bottom:0;">MST edges (${mstEdges.length} / ${Math.max(0, nodes.length - 1)})</span>
+            <span class="mono tabular" style="font-size:0.75rem;font-weight:600;color:var(--emerald-text);">Total weight: ${totalWeight}</span>
+          </div>
+          <div class="graph-token-row">${chips}</div>
+        </div>
+      </div>
+    `;
+  } else if (algoMode === 'floyd-warshall' && matrix) {
+    const headerCells = nodes.map((id, idx) => `<th class="${idx === pivotK ? 'is-pivot-hdr' : ''}">${escapeHtml(id)}</th>`).join('');
+    const bodyRows = matrix.map((row, i) => {
+      const cells = row.map((val, j) => {
+        const isUpd = updatedCell && updatedCell[0] === i && updatedCell[1] === j;
+        const isTarget = checkI === i && checkJ === j;
+        const isVia = pivotK !== null && ((i === checkI && j === pivotK) || (i === pivotK && j === checkJ));
+        const isPivotLine = pivotK !== null && (i === pivotK || j === pivotK);
+        const cls = [];
+        if (isUpd) cls.push('is-updated');
+        else if (isTarget) cls.push('is-checking');
+        else if (isVia) cls.push('is-via');
+        else if (isPivotLine) cls.push('is-pivot');
+        else if (i === j) cls.push('is-diag');
+        return `<td class="${cls.join(' ')}">${escapeHtml(val)}</td>`;
+      }).join('');
+      return `<tr><th class="${i === pivotK ? 'is-pivot-hdr' : ''}">${escapeHtml(nodes[i])}</th>${cells}</tr>`;
+    }).join('');
+    auxHtml = `
+      <div class="graph-aux-box" style="width:100%;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+          <span class="graph-aux-label" style="margin-bottom:0;">All-pairs distance matrix <span class="graph-math-sym">D[i][j]</span></span>
+          <span class="mono" style="font-size:0.7rem;color:var(--text-muted);">${pivotK !== null ? `pivot k = ${escapeHtml(nodes[pivotK])}` : 'D[i][j] = min(D[i][j], D[i][k] + D[k][j])'}</span>
+        </div>
+        <div class="graph-table-wrap">
+          <table class="fw-matrix">
+            <thead><tr><th>i \\ j</th>${headerCells}</tr></thead>
+            <tbody>${bodyRows}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  const statRight = algoMode === 'floyd-warshall'
+    ? `<span>Checks: <strong style="color:var(--text);">${comparisons}</strong></span><span class="sep">·</span><span>Updates: <strong style="color:var(--emerald-text);">${updates}</strong></span>`
+    : algoMode === 'prim'
+      ? `<span>Checked: <strong style="color:var(--text);">${comparisons}</strong></span><span class="sep">·</span><span>MST Weight: <strong style="color:var(--emerald-text);">${totalWeight}</strong></span>`
+      : `<span>Ops: <strong style="color:var(--text);">${comparisons}</strong></span>`;
+
+  return `
+    <div class="graph-stage">
+      <div class="array-legend-bar">
+        <div class="legend-items">
+          <span class="legend-item"><span class="swatch" style="background:#f3f1ea;"></span>Active / Pivot</span>
+          <span class="legend-item"><span class="swatch" style="background:#e2c58a;"></span>Frontier</span>
+          <span class="legend-item"><span class="swatch" style="background:#a8d5b8;"></span>Visited / MST</span>
+          ${algoMode === 'dijkstra' ? '<span class="legend-item"><span class="swatch" style="background:#c96f77;"></span>No Improvement</span>' : ''}
+        </div>
+        <div class="mono tabular" style="display:flex;align-items:center;gap:12px;">${statRight}</div>
+      </div>
+      <div class="graph-svg-wrap">
+        <svg viewBox="0 0 600 300" class="graph-svg" role="img" aria-label="Weighted graph diagram">
+          ${edgesHtml}
+          ${nodesHtml}
+        </svg>
+      </div>
+      ${auxHtml}
+    </div>
+  `;
+}
+
 export function renderStructureSnapshot(snapshot) {
   if (!snapshot) return '<div class="viz-stage"><div class="viz-empty">Run an operation to begin.</div></div>';
   switch (snapshot.kind) {
@@ -347,6 +676,7 @@ export function renderStructureSnapshot(snapshot) {
     case 'queue': return renderQueue(snapshot);
     case 'linked-list': return renderLinkedList(snapshot);
     case 'bst': return renderBST(snapshot);
+    case 'graph': return renderGraph(snapshot);
     default: return renderStack({ items: [] });
   }
 }

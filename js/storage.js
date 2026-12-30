@@ -12,11 +12,12 @@ export function createInitialState() {
   };
 }
 
-const CANONICAL_TOPICS = new Set(['stack', 'queue', 'linked-list', 'bst', 'sorting', 'searching']);
+const CANONICAL_TOPICS = new Set(['stack', 'queue', 'linked-list', 'bst', 'sorting', 'searching', 'graph']);
 
 function normalizeTopic(topic) {
   if (topic === 'bubble' || topic === 'selection' || topic === 'insertion') return 'sorting';
   if (topic === 'binary-search') return 'searching';
+  if (topic === 'dfs' || topic === 'bfs' || topic === 'dijkstra' || topic === 'prim' || topic === 'floyd-warshall') return 'graph';
   return CANONICAL_TOPICS.has(topic) ? topic : null;
 }
 

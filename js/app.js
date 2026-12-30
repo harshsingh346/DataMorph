@@ -29,6 +29,16 @@ import {
   linearSearchTrace,
   selectionSortTrace,
 } from './algorithms/algorithms.js';
+import {
+  GRAPH_PRESETS,
+  bfsTrace,
+  buildPresetGraph,
+  dfsTrace,
+  dijkstraTrace,
+  floydWarshallTrace,
+  parseGraphEdges,
+  primTrace,
+} from './algorithms/graphs.js';
 import { CHALLENGES } from './challenges.js';
 import {
   createInitialState,
@@ -46,13 +56,14 @@ import {
   renderArrayBars,
   renderCodePanel,
   renderComplexityChart,
+  renderGraph,
   renderLinkedList,
   renderStructureSnapshot,
   renderTimeTravelBar,
 } from './visualizers/renderers.js';
 
 // ---------- CONSTANTS ----------
-const TOTAL_TOPICS = 6;
+const TOTAL_TOPICS = 7;
 const TOPIC_LABELS = {
   stack: 'Stack',
   queue: 'Queue',
@@ -60,6 +71,7 @@ const TOPIC_LABELS = {
   bst: 'Binary Search Tree',
   sorting: 'Sorting',
   searching: 'Searching',
+  graph: 'Graphs',
 };
 
 const DASHBOARD_TOPICS = [
@@ -69,6 +81,7 @@ const DASHBOARD_TOPICS = [
   { key: 'bst', title: 'Binary Search Tree', meta: 'Hierarchical · O(log n)', desc: 'Insert, search, delete two-child nodes, and run inorder, preorder, or postorder.', icon: ICONS.gitBranch, action: () => navigate('explorer', { structure: 'bst' }) },
   { key: 'sorting', title: 'Sorting Algorithms', meta: 'Bubble · Selection · Insertion', desc: 'Compare animated bar swaps, pass markers, and exact loop highlights side by side.', icon: ICONS.barChart, action: () => navigate('algorithms', { algo: 'bubble' }) },
   { key: 'searching', title: 'Searching Algorithms', meta: 'Linear · Binary', desc: 'Contrast sequential scanning with binary search halving the active interval.', icon: ICONS.searchLg, action: () => navigate('algorithms', { algo: 'binary' }) },
+  { key: 'graph', title: 'Graph Algorithms', meta: 'DFS · BFS · Dijkstra · Prim · Floyd–Warshall', desc: 'Trace traversals, shortest paths, Minimum Spanning Trees, and live all-pairs distance matrices.', icon: ICONS.network, action: () => navigate('algorithms', { algo: 'dfs' }) },
 ];
 
 const HERO_PREVIEW_LIST = [12, 24, 38, 51, 64];
@@ -113,6 +126,17 @@ const ALGO_OPTIONS = [
   { id: 'insertion', label: 'Insertion Sort', mode: 'sorting' },
   { id: 'linear', label: 'Linear Search', mode: 'searching' },
   { id: 'binary', label: 'Binary Search', mode: 'searching' },
+  { id: 'dfs', label: 'DFS (Stack)', mode: 'graph' },
+  { id: 'bfs', label: 'BFS (Queue)', mode: 'graph' },
+  { id: 'dijkstra', label: 'Dijkstra', mode: 'graph' },
+  { id: 'prim', label: "Prim's MST", mode: 'graph' },
+  { id: 'floyd-warshall', label: 'Floyd–Warshall', mode: 'graph' },
+];
+
+const ALGO_MODES = [
+  { id: 'sorting', label: 'Sorting', defaultAlgo: 'bubble' },
+  { id: 'searching', label: 'Searching', defaultAlgo: 'binary' },
+  { id: 'graph', label: 'Graphs', defaultAlgo: 'dfs' },
 ];
 
 const LAB_GROUPS = [
@@ -123,6 +147,7 @@ const LAB_GROUPS = [
   { id: 'bst', label: 'BST' },
   { id: 'sorting', label: 'Sorting' },
   { id: 'searching', label: 'Searching' },
+  { id: 'graph', label: 'Graphs' },
 ];
 
 const QUIZ_FILTERS = [
@@ -133,6 +158,7 @@ const QUIZ_FILTERS = [
   { id: 'bst', label: 'BST' },
   { id: 'sorting', label: 'Sorting' },
   { id: 'searching', label: 'Searching' },
+  { id: 'graph', label: 'Graphs' },
   { id: 'complexity', label: 'Complexity' },
 ];
 
@@ -173,6 +199,10 @@ const algoState = {
   selected: 'bubble',
   datasetInput: DEFAULT_SORT_DATA.join(', '),
   targetInput: '48',
+  graphPreset: 'balanced',
+  graphEdgesInput: GRAPH_PRESETS.balanced.edgeText,
+  graphStartNode: 'A',
+  graphData: buildPresetGraph('balanced'),
   error: null,
   trace: bubbleSortTrace(DEFAULT_SORT_DATA),
   stepIndex: 0,
@@ -464,7 +494,7 @@ function renderDashboard() {
         <div class="section-header">
           <div>
             <h2 class="section-title">Choose a visualizer</h2>
-            <p class="section-sub">Start with linear structures, pointer-based trees, or classic sorting and searching.</p>
+            <p class="section-sub">Start with linear structures, pointer-based trees, sorting, searching, or weighted graphs.</p>
           </div>
           <button type="button" class="btn-link" data-nav="codelab">Compare code &amp; Big-O ${ICONS.arrowRight}</button>
         </div>
@@ -622,43 +652,87 @@ function renderExplorerTraceRegion() {
 
 function renderAlgorithms() {
   const meta = ALGO_OPTIONS.find((a) => a.id === algoState.selected) || ALGO_OPTIONS[0];
-  const tabs = ALGO_OPTIONS.map((a) => `
-    <button type="button" role="tab" aria-selected="${algoState.selected === a.id}" class="tab-btn ${algoState.selected === a.id ? 'active' : ''}" data-action="algo-select" data-algo="${a.id}">
-      ${a.label}
+  const modeTabs = ALGO_MODES.map((m) => `
+    <button type="button" role="tab" aria-selected="${meta.mode === m.id}" class="tab-btn ${meta.mode === m.id ? 'active' : ''}" data-action="algo-mode" data-algo="${m.defaultAlgo}">
+      ${m.label}
     </button>
   `).join('');
 
-  const targetField = meta.mode === 'searching'
-    ? `
-      <div class="field">
-        <label for="algo-target-input">Target</label>
-        <input id="algo-target-input" type="text" inputmode="numeric" value="${escapeHtml(algoState.targetInput)}" class="input input-mono input-sm" placeholder="48" />
+  const algoTabs = ALGO_OPTIONS.filter((a) => a.mode === meta.mode).map((a) => `
+    <button type="button" role="tab" aria-selected="${algoState.selected === a.id}" class="tab-btn tab-btn-subtle ${algoState.selected === a.id ? 'active' : ''}" data-action="algo-select" data-algo="${a.id}">
+      ${escapeHtml(a.label)}
+    </button>
+  `).join('');
+
+  let toolbarHtml = '';
+  if (meta.mode === 'graph') {
+    const presetOpts = Object.values(GRAPH_PRESETS).map((p) => `<option value="${p.id}" ${p.id === algoState.graphPreset ? 'selected' : ''}>${escapeHtml(p.label)}</option>`).join('');
+    const sourceOpts = algoState.graphData.nodes.map((n) => `<option value="${n}" ${n === algoState.graphStartNode ? 'selected' : ''}>${n}</option>`).join('');
+    const showSource = meta.id !== 'floyd-warshall';
+    toolbarHtml = `
+      <div class="algo-subtabs-row">
+        <div class="tab-group tab-group-dark" role="tablist" aria-label="Choose graph algorithm">${algoTabs}</div>
       </div>
-    `
-    : '';
+      <div class="toolbar-row">
+        <div class="field">
+          <label for="graph-preset-select">Preset graph</label>
+          <select id="graph-preset-select" class="select">${presetOpts}</select>
+        </div>
+        ${showSource ? `
+          <div class="field">
+            <label for="graph-start-select">Source</label>
+            <select id="graph-start-select" class="select" style="min-width:68px;">${sourceOpts}</select>
+          </div>
+        ` : ''}
+        <div class="field field-grow">
+          <label for="graph-edges-input">Weighted edges (U-V:W, max 6 nodes A–F)</label>
+          <input id="graph-edges-input" type="text" value="${escapeHtml(algoState.graphEdgesInput)}" class="input input-mono" placeholder="A-B:4, A-C:2, B-D:5" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" data-action="algo-run">${ICONS.play} Run ${escapeHtml(meta.label)}</button>
+          <button type="button" class="btn btn-outline" data-action="graph-reset-preset">${ICONS.rotateCcw} Reset</button>
+        </div>
+      </div>
+    `;
+  } else {
+    const targetField = meta.mode === 'searching'
+      ? `
+        <div class="field">
+          <label for="algo-target-input">Target</label>
+          <input id="algo-target-input" type="text" inputmode="numeric" value="${escapeHtml(algoState.targetInput)}" class="input input-mono input-sm" placeholder="48" />
+        </div>
+      `
+      : '';
+    toolbarHtml = `
+      <div class="algo-subtabs-row">
+        <div class="tab-group tab-group-dark" role="tablist" aria-label="Choose ${meta.mode} algorithm">${algoTabs}</div>
+      </div>
+      <div class="toolbar-row">
+        <div class="field field-grow">
+          <label for="algo-dataset-input">Dataset (comma-separated integers)</label>
+          <input id="algo-dataset-input" type="text" value="${escapeHtml(algoState.datasetInput)}" class="input input-mono" placeholder="42, 17, 68, 23, 9" />
+        </div>
+        ${targetField}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" data-action="algo-run">${ICONS.play} Run ${escapeHtml(meta.label)}</button>
+          <button type="button" class="btn btn-outline" data-action="algo-random">${ICONS.shuffle} Randomize</button>
+        </div>
+      </div>
+    `;
+  }
 
   return `
     <div class="container page-wrap">
       <div class="page-head">
         <div>
           <h1 class="page-title">Algorithm Studio</h1>
-          <p class="page-desc">Animate sorting passes and search ranges synchronized with multi-language source code.</p>
+          <p class="page-desc">Animate sorting, searching, and graph algorithms synchronized with multi-language source code.</p>
         </div>
-        <div class="tab-group" role="tablist" aria-label="Choose algorithm">${tabs}</div>
+        <div class="tab-group" role="tablist" aria-label="Algorithm category">${modeTabs}</div>
       </div>
 
       <section class="card toolbar">
-        <div class="toolbar-row">
-          <div class="field field-grow">
-            <label for="algo-dataset-input">Dataset (comma-separated integers)</label>
-            <input id="algo-dataset-input" type="text" value="${escapeHtml(algoState.datasetInput)}" class="input input-mono" placeholder="42, 17, 68, 23, 9" />
-          </div>
-          ${targetField}
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" data-action="algo-run">${ICONS.play} Run ${escapeHtml(meta.label)}</button>
-            <button type="button" class="btn btn-outline" data-action="algo-random">${ICONS.shuffle} Randomize</button>
-          </div>
-        </div>
+        ${toolbarHtml}
         ${algoState.error ? `<p role="alert" class="error-msg">${escapeHtml(algoState.error)}</p>` : ''}
       </section>
 
@@ -671,6 +745,9 @@ function renderAlgorithmsTraceRegion() {
   const meta = ALGO_OPTIONS.find((a) => a.id === algoState.selected) || ALGO_OPTIONS[0];
   const step = algoState.trace.steps[algoState.stepIndex] || algoState.trace.steps[0];
   const activeLine = step ? step.lines[learning.preferredLanguage] : null;
+  const visualHtml = step?.snapshot?.kind === 'graph'
+    ? renderGraph(step.snapshot, step?.comparisons || 0, step?.swaps || 0)
+    : renderArrayBars(step?.snapshot, step?.comparisons || 0, step?.swaps || 0, meta.mode);
 
   return `
     <div class="sandbox-grid" style="margin-bottom:20px;">
@@ -679,7 +756,7 @@ function renderAlgorithmsTraceRegion() {
           <span class="canvas-head-title">${escapeHtml(meta.label)}</span>
           <span class="mono">${escapeHtml(algoState.trace.summary)}</span>
         </div>
-        <div class="canvas-body">${renderArrayBars(step?.snapshot, step?.comparisons || 0, step?.swaps || 0, meta.mode)}</div>
+        <div class="canvas-body">${visualHtml}</div>
       </div>
       <div>
         ${renderCodePanel({
@@ -847,6 +924,7 @@ function renderPractice() {
     if (practiceState.filter === 'all') return true;
     if (practiceState.filter === 'sorting') return ['bubble', 'selection', 'insertion'].includes(c.topic);
     if (practiceState.filter === 'searching') return ['binary-search'].includes(c.topic);
+    if (practiceState.filter === 'graph') return ['dfs', 'bfs', 'dijkstra', 'prim', 'floyd-warshall'].includes(c.topic);
     return c.topic === practiceState.filter;
   });
 
@@ -1058,7 +1136,9 @@ function renderReplayRegion() {
   const step = rec.steps[historyState.replayStep] || rec.steps[0];
   const visual = step?.snapshot?.kind === 'array'
     ? renderArrayBars(step.snapshot, step.comparisons || 0, step.swaps || 0, String(rec.operationKey || '').startsWith('search') ? 'searching' : 'sorting')
-    : renderStructureSnapshot(step?.snapshot);
+    : step?.snapshot?.kind === 'graph'
+      ? renderGraph(step.snapshot, step.comparisons || 0, step.swaps || 0)
+      : renderStructureSnapshot(step?.snapshot);
 
   return `
     <section class="card card-pad" style="border-color:rgba(243,241,234,0.35);display:flex;flex-direction:column;gap:16px;">
@@ -1258,13 +1338,18 @@ function resetExplorerSample() {
   renderPage();
 }
 
-function buildAlgoTrace(id, dataset, target) {
+function buildAlgoTrace(id, dataset, target, graphData = algoState.graphData, startNode = algoState.graphStartNode) {
   switch (id) {
     case 'bubble': return bubbleSortTrace(dataset);
     case 'selection': return selectionSortTrace(dataset);
     case 'insertion': return insertionSortTrace(dataset);
     case 'linear': return linearSearchTrace(dataset, target);
     case 'binary': return binarySearchTrace(dataset, target);
+    case 'dfs': return dfsTrace(graphData, startNode);
+    case 'bfs': return bfsTrace(graphData, startNode);
+    case 'dijkstra': return dijkstraTrace(graphData, startNode);
+    case 'prim': return primTrace(graphData, startNode);
+    case 'floyd-warshall': return floydWarshallTrace(graphData);
     default: return bubbleSortTrace(dataset);
   }
 }
@@ -1280,9 +1365,19 @@ function switchAlgorithm(id, shouldRender = true) {
   algoState.selected = id;
   algoState.error = null;
   const meta = ALGO_OPTIONS.find((a) => a.id === id) || ALGO_OPTIONS[0];
-  const baseData = meta.mode === 'searching' ? DEFAULT_SEARCH_DATA : DEFAULT_SORT_DATA;
-  algoState.datasetInput = baseData.join(', ');
-  algoState.trace = buildAlgoTrace(id, baseData, parseSafeTarget(algoState.targetInput, 48));
+  if (meta.mode === 'graph') {
+    if (id === 'floyd-warshall' && algoState.graphPreset === 'balanced') {
+      algoState.graphPreset = 'compact';
+      algoState.graphEdgesInput = GRAPH_PRESETS.compact.edgeText;
+      algoState.graphData = buildPresetGraph('compact');
+      algoState.graphStartNode = algoState.graphData.nodes[0] || 'A';
+    }
+    algoState.trace = buildAlgoTrace(id, [], 0, algoState.graphData, algoState.graphStartNode);
+  } else {
+    const baseData = meta.mode === 'searching' ? DEFAULT_SEARCH_DATA : DEFAULT_SORT_DATA;
+    algoState.datasetInput = baseData.join(', ');
+    algoState.trace = buildAlgoTrace(id, baseData, parseSafeTarget(algoState.targetInput, 48));
+  }
   algoState.stepIndex = 0;
   if (shouldRender) renderPage();
 }
@@ -1290,6 +1385,31 @@ function switchAlgorithm(id, shouldRender = true) {
 function runAlgorithm() {
   stopPlayback();
   savedJustNow = false;
+  const meta = ALGO_OPTIONS.find((a) => a.id === algoState.selected) || ALGO_OPTIONS[0];
+
+  if (meta.mode === 'graph') {
+    const edgeInput = document.getElementById('graph-edges-input');
+    if (edgeInput) algoState.graphEdgesInput = edgeInput.value;
+    const presetPos = GRAPH_PRESETS[algoState.graphPreset]?.positions || null;
+    const parsed = parseGraphEdges(algoState.graphEdgesInput, presetPos);
+    if (!parsed.ok) {
+      algoState.error = parsed.error;
+      renderPage();
+      return;
+    }
+    algoState.graphData = parsed.graph;
+    if (!algoState.graphData.nodes.includes(algoState.graphStartNode)) {
+      algoState.graphStartNode = algoState.graphData.nodes[0] || 'A';
+    }
+    algoState.error = null;
+    algoState.trace = buildAlgoTrace(algoState.selected, [], 0, algoState.graphData, algoState.graphStartNode);
+    algoState.stepIndex = 0;
+    updateLearning(recordOperation(learning, 'graph', algoState.trace.label, algoState.trace.summary, 'algorithm'));
+    renderPage();
+    startPlayback();
+    return;
+  }
+
   const dsInput = document.getElementById('algo-dataset-input');
   const tgtInput = document.getElementById('algo-target-input');
   if (dsInput) algoState.datasetInput = dsInput.value;
@@ -1301,7 +1421,6 @@ function runAlgorithm() {
     renderPage();
     return;
   }
-  const meta = ALGO_OPTIONS.find((a) => a.id === algoState.selected) || ALGO_OPTIONS[0];
   let targetVal = 0;
   if (meta.mode === 'searching') {
     const tParsed = parseNumberInput(algoState.targetInput);
@@ -1320,6 +1439,19 @@ function runAlgorithm() {
   updateLearning(recordOperation(learning, topic, algoState.trace.label, algoState.trace.summary, 'algorithm'));
   renderPage();
   startPlayback();
+}
+
+function resetGraphPreset(presetId = algoState.graphPreset) {
+  stopPlayback();
+  const preset = GRAPH_PRESETS[presetId] || GRAPH_PRESETS.balanced;
+  algoState.graphPreset = preset.id;
+  algoState.graphEdgesInput = preset.edgeText;
+  algoState.graphData = buildPresetGraph(preset.id);
+  algoState.graphStartNode = algoState.graphData.nodes[0] || 'A';
+  algoState.error = null;
+  algoState.trace = buildAlgoTrace(algoState.selected, [], 0, algoState.graphData, algoState.graphStartNode);
+  algoState.stepIndex = 0;
+  renderPage();
 }
 
 function randomizeAlgoData() {
@@ -1457,6 +1589,7 @@ document.addEventListener('click', (e) => {
     case 'exp-reset-sample':
       resetExplorerSample();
       break;
+    case 'algo-mode':
     case 'algo-select':
       switchAlgorithm(actionEl.dataset.algo);
       break;
@@ -1465,6 +1598,9 @@ document.addEventListener('click', (e) => {
       break;
     case 'algo-random':
       randomizeAlgoData();
+      break;
+    case 'graph-reset-preset':
+      resetGraphPreset();
       break;
     case 'lab-group': {
       labState.groupFilter = actionEl.dataset.group;
@@ -1569,6 +1705,8 @@ document.addEventListener('input', (e) => {
     algoState.datasetInput = t.value;
   } else if (t.id === 'algo-target-input') {
     algoState.targetInput = t.value;
+  } else if (t.id === 'graph-edges-input') {
+    algoState.graphEdgesInput = t.value;
   }
 });
 
@@ -1580,6 +1718,14 @@ document.addEventListener('change', (e) => {
     renderPage();
   } else if (t.id === 'lab-compare-lang') {
     labState.compareLang = t.value;
+    renderPage();
+  } else if (t.id === 'graph-preset-select') {
+    resetGraphPreset(t.value);
+  } else if (t.id === 'graph-start-select') {
+    stopPlayback();
+    algoState.graphStartNode = t.value;
+    algoState.trace = buildAlgoTrace(algoState.selected, [], 0, algoState.graphData, algoState.graphStartNode);
+    algoState.stepIndex = 0;
     renderPage();
   }
 });

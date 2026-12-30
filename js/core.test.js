@@ -29,6 +29,15 @@ import {
   linearSearchTrace,
   selectionSortTrace,
 } from './algorithms/algorithms.js';
+import {
+  bfsTrace,
+  buildPresetGraph,
+  dfsTrace,
+  dijkstraTrace,
+  floydWarshallTrace,
+  parseGraphEdges,
+  primTrace,
+} from './algorithms/graphs.js';
 import { tokenizeLine } from './syntax-highlight.js';
 
 const LANGS = ['python', 'javascript', 'c', 'cpp'];
@@ -223,4 +232,63 @@ test('syntax tokenizer handles comments, keywords, numbers, and strings safely',
   assert.ok(cppTokens.some((t) => t.type === 'type' && t.value === 'vector'));
   assert.ok(cppTokens.some((t) => t.type === 'number' && t.value === '1'));
   assert.ok(cppTokens.some((t) => t.type === 'comment'));
+});
+
+test('graph edge parser validates syntax, weights, self-loops, and node limits', () => {
+  assert.equal(parseGraphEdges('').ok, false);
+  assert.equal(parseGraphEdges('A-A:3').ok, false);
+  assert.equal(parseGraphEdges('A-B:0').ok, false);
+  assert.equal(parseGraphEdges('BAD_EDGE').ok, false);
+  assert.equal(parseGraphEdges('A-B, B-C, C-D, D-E, E-F, F-G').ok, false);
+
+  const ok = parseGraphEdges('a-b:4, b-c:2, a-c');
+  assert.equal(ok.ok, true);
+  assert.deepEqual(ok.graph.nodes, ['A', 'B', 'C']);
+  assert.equal(ok.graph.edges.length, 3);
+  assert.equal(ok.graph.edges[2].weight, 1);
+});
+
+test('graph algorithms (DFS, BFS, Dijkstra, Prim, Floyd-Warshall) produce accurate results and valid multi-language lines', () => {
+  const g = buildPresetGraph('balanced');
+
+  const dfs = dfsTrace(g, 'A');
+  assert.equal(dfs.output, 'A → B → C → D → E → F');
+  assert.equal(dfs.steps[0].snapshot.structureKind, 'stack');
+  assert.equal(dfs.steps[0].snapshot.methodOp, 'PUSH');
+  assert.ok(dfs.steps.some((s) => s.snapshot.methodOp === 'POP'));
+  assert.ok(dfs.steps.some((s) => s.snapshot.methodOp === 'SKIP'));
+  assertValidTraceLines(dfs);
+
+  const bfs = bfsTrace(g, 'A');
+  assert.equal(bfs.output, 'A → B → C → D → E → F');
+  assert.equal(bfs.steps[0].snapshot.structureKind, 'queue');
+  assert.equal(bfs.steps[0].snapshot.methodOp, 'ENQUEUE');
+  assert.ok(bfs.steps.some((s) => s.snapshot.methodOp === 'DEQUEUE'));
+  assert.deepEqual(bfs.steps[bfs.steps.length - 1].snapshot.levelMap, {
+    A: 0,
+    B: 1,
+    C: 1,
+    D: 2,
+    E: 2,
+    F: 3,
+  });
+  assertValidTraceLines(bfs);
+
+  const dijk = dijkstraTrace(g, 'A');
+  assert.equal(dijk.output, 'A:0, B:3, C:2, D:8, E:10, F:13');
+  assertValidTraceLines(dijk);
+
+  const prim = primTrace(g, 'A');
+  // MST edges: A-C(2), C-B(1), B-D(5), D-E(2), E-F(3) => total 13
+  assert.equal(prim.output, 'Weight 13');
+  assertValidTraceLines(prim);
+
+  const compact = buildPresetGraph('compact');
+  const fw = floydWarshallTrace(compact);
+  // A->B(3), B->C(2), C->D(1) => shortest A->D is 6
+  assert.equal(fw.output, 'A→D: 6');
+  assertValidTraceLines(fw);
+  const lastMatrix = fw.steps[fw.steps.length - 1].snapshot.matrix;
+  assert.equal(lastMatrix[0][3], 6);
+  assert.equal(lastMatrix[0][2], 5);
 });
