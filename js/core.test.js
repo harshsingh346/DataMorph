@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CODE_LIBRARY } from './codeLibrary';
+import { CODE_LIBRARY } from './code-library.js';
 import {
   buildBSTFromValues,
   bstDelete,
@@ -21,20 +21,19 @@ import {
   stackPeek,
   stackPop,
   stackPush,
-} from './structures';
+} from './data-structures/structures.js';
 import {
   binarySearchTrace,
   bubbleSortTrace,
   insertionSortTrace,
   linearSearchTrace,
   selectionSortTrace,
-} from './algorithms';
-import { tokenizeLine } from './syntaxHighlight';
-import type { Language, OperationTrace } from './types';
+} from './algorithms/algorithms.js';
+import { tokenizeLine } from './syntax-highlight.js';
 
-const LANGS: Language[] = ['python', 'javascript', 'c', 'cpp'];
+const LANGS = ['python', 'javascript', 'c', 'cpp'];
 
-function assertValidTraceLines(trace: OperationTrace) {
+function assertValidTraceLines(trace) {
   const entry = CODE_LIBRARY[trace.operationKey];
   assert.ok(entry, `Missing CODE_LIBRARY entry for ${trace.operationKey}`);
   assert.ok(trace.steps.length > 0, `Trace ${trace.operationKey} must have at least 1 step`);

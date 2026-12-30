@@ -12,10 +12,59 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./css/style.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <header class="site-header">
+      <div class="container header-inner">
+        <button type="button" class="brand" data-nav="dashboard">DataMorph</button>
+
+        <nav class="primary-nav" aria-label="Primary navigation">
+          <button type="button" class="nav-link" data-nav="dashboard">Dashboard</button>
+          <button type="button" class="nav-link" data-nav="explorer">Explorer</button>
+          <button type="button" class="nav-link" data-nav="algorithms">Algorithms</button>
+          <button type="button" class="nav-link" data-nav="codelab">Code Lab</button>
+          <button type="button" class="nav-link" data-nav="practice">Practice</button>
+        </nav>
+
+        <div class="header-actions">
+          <button type="button" class="btn-history" data-nav="history">History</button>
+          <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Open navigation menu" aria-expanded="false">
+            <svg id="icon-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg id="icon-close" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <nav id="mobile-nav" class="mobile-nav hidden" aria-label="Mobile navigation">
+        <button type="button" class="mobile-nav-link" data-nav="dashboard">Dashboard</button>
+        <button type="button" class="mobile-nav-link" data-nav="explorer">Explorer</button>
+        <button type="button" class="mobile-nav-link" data-nav="algorithms">Algorithms</button>
+        <button type="button" class="mobile-nav-link" data-nav="codelab">Code Lab</button>
+        <button type="button" class="mobile-nav-link" data-nav="practice">Practice</button>
+        <button type="button" class="mobile-nav-link mobile-nav-history" data-nav="history">Learning History</button>
+      </nav>
+    </header>
+
+    <main id="app" class="main-content" tabindex="-1"></main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <span class="footer-title">DataMorph</span>
+          <span class="sep" aria-hidden="true">·</span>
+          <span>Interactive Data Structure &amp; Algorithm Visualizer</span>
+        </div>
+        <div class="footer-links">
+          <button type="button" data-nav="explorer">Explorer</button>
+          <button type="button" data-nav="algorithms">Algorithms</button>
+          <button type="button" data-nav="codelab">Code Lab</button>
+          <button type="button" data-nav="practice">Practice</button>
+          <button type="button" data-nav="history">History</button>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="./js/app.js"></script>
   </body>
 </html>
-

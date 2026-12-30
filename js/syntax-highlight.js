@@ -1,20 +1,13 @@
-import type { Language } from './types';
-
-export type TokenType =
-  | 'keyword'
-  | 'type'
-  | 'string'
-  | 'number'
-  | 'comment'
-  | 'function'
-  | 'plain';
-
-export interface CodeToken {
-  type: TokenType;
-  value: string;
+export function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
-const KEYWORDS: Record<Language, Set<string>> = {
+const KEYWORDS = {
   python: new Set([
     'def', 'return', 'if', 'elif', 'else', 'while', 'for', 'in', 'not',
     'and', 'or', 'is', 'None', 'True', 'False', 'class', 'break', 'continue', 'pass',
@@ -35,28 +28,21 @@ const KEYWORDS: Record<Language, Set<string>> = {
   ]),
 };
 
-const TYPES: Record<Language, Set<string>> = {
+const TYPES = {
   python: new Set(['int', 'str', 'list', 'bool', 'self', 'Node']),
   javascript: new Set(['Array', 'Math', 'Node', 'Map', 'Set']),
   c: new Set(['int', 'void', 'char', 'bool', 'Node', 'Stack', 'Queue', 'size_t']),
-  cpp: new Set([
-    'int', 'void', 'bool', 'Node', 'vector', 'stack', 'queue', 'string', 'size_t',
-  ]),
+  cpp: new Set(['int', 'void', 'bool', 'Node', 'vector', 'deque', 'stack', 'queue', 'string', 'size_t']),
 };
 
-/**
- * Deterministic, safe tokenizer for Python, JavaScript, C, and C++.
- * Never produces raw HTML; renders directly via React spans.
- */
-export function tokenizeLine(line: string, language: Language): CodeToken[] {
-  const tokens: CodeToken[] = [];
-  const kwSet = KEYWORDS[language];
-  const typeSet = TYPES[language];
+export function tokenizeLine(line, language) {
+  const tokens = [];
+  const kwSet = KEYWORDS[language] || KEYWORDS.javascript;
+  const typeSet = TYPES[language] || TYPES.javascript;
   const isPython = language === 'python';
 
   let i = 0;
   while (i < line.length) {
-    // Comments
     if (isPython && line[i] === '#') {
       tokens.push({ type: 'comment', value: line.slice(i) });
       break;
@@ -65,8 +51,6 @@ export function tokenizeLine(line: string, language: Language): CodeToken[] {
       tokens.push({ type: 'comment', value: line.slice(i) });
       break;
     }
-
-    // Strings
     if (line[i] === '"' || line[i] === "'") {
       const quote = line[i];
       let j = i + 1;
@@ -78,8 +62,6 @@ export function tokenizeLine(line: string, language: Language): CodeToken[] {
       i = j + 1;
       continue;
     }
-
-    // Numbers
     if (/[0-9]/.test(line[i]) && (i === 0 || !/[A-Za-z0-9_]/.test(line[i - 1]))) {
       let j = i;
       while (j < line.length && /[0-9.]/.test(line[j])) j++;
@@ -87,8 +69,6 @@ export function tokenizeLine(line: string, language: Language): CodeToken[] {
       i = j;
       continue;
     }
-
-    // Identifiers / keywords
     if (/[A-Za-z_]/.test(line[i])) {
       let j = i;
       while (j < line.length && /[A-Za-z0-9_]/.test(line[j])) j++;
@@ -105,8 +85,6 @@ export function tokenizeLine(line: string, language: Language): CodeToken[] {
       i = j;
       continue;
     }
-
-    // Accumulate punctuation/whitespace as plain
     let j = i + 1;
     while (
       j < line.length &&
@@ -119,6 +97,13 @@ export function tokenizeLine(line: string, language: Language): CodeToken[] {
     tokens.push({ type: 'plain', value: line.slice(i, j) });
     i = j;
   }
-
   return tokens;
+}
+
+export function highlightLineHtml(line, language) {
+  const tokens = tokenizeLine(line, language);
+  if (tokens.length === 0) return ' ';
+  return tokens
+    .map((t) => `<span class="tok-${t.type}">${escapeHtml(t.value)}</span>`)
+    .join('');
 }

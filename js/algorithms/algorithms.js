@@ -1,16 +1,16 @@
-import type { ExecutionStep, OperationTrace } from './types';
+// Pure JS sorting and searching algorithm trace generators
 
-function makeRange(start: number, end: number): number[] {
-  const out: number[] = [];
+function makeRange(start, end) {
+  const out = [];
   for (let i = start; i <= end; i++) out.push(i);
   return out;
 }
 
-export function bubbleSortTrace(input: number[]): OperationTrace {
+export function bubbleSortTrace(input) {
   const arr = [...input];
   const n = arr.length;
-  const steps: ExecutionStep[] = [];
-  const sorted: number[] = [];
+  const steps = [];
+  const sorted = [];
   let comparisons = 0;
   let swaps = 0;
 
@@ -128,11 +128,11 @@ export function bubbleSortTrace(input: number[]): OperationTrace {
   };
 }
 
-export function selectionSortTrace(input: number[]): OperationTrace {
+export function selectionSortTrace(input) {
   const arr = [...input];
   const n = arr.length;
-  const steps: ExecutionStep[] = [];
-  const sorted: number[] = [];
+  const steps = [];
+  const sorted = [];
   let comparisons = 0;
   let swaps = 0;
 
@@ -140,7 +140,7 @@ export function selectionSortTrace(input: number[]): OperationTrace {
     id: 0,
     tag: 'START',
     title: 'Initial array',
-    explanation: `Selection Sort scans for the smallest remaining item and places it at index i.`,
+    explanation: 'Selection Sort scans for the smallest remaining item and places it at index i.',
     snapshot: { kind: 'array', items: [...arr], sortedIndices: [] },
     lines: { python: 2, javascript: 2, c: 2, cpp: 2 },
     comparisons: 0,
@@ -262,10 +262,10 @@ export function selectionSortTrace(input: number[]): OperationTrace {
   };
 }
 
-export function insertionSortTrace(input: number[]): OperationTrace {
+export function insertionSortTrace(input) {
   const arr = [...input];
   const n = arr.length;
-  const steps: ExecutionStep[] = [];
+  const steps = [];
   let comparisons = 0;
   let swaps = 0;
 
@@ -404,9 +404,9 @@ export function insertionSortTrace(input: number[]): OperationTrace {
   };
 }
 
-export function linearSearchTrace(input: number[], target: number): OperationTrace {
+export function linearSearchTrace(input, target) {
   const arr = [...input];
-  const steps: ExecutionStep[] = [
+  const steps = [
     {
       id: 0,
       tag: 'START',
@@ -478,21 +478,21 @@ export function linearSearchTrace(input: number[], target: number): OperationTra
   };
 }
 
-export function isSortedAscending(arr: number[]): boolean {
+export function isSortedAscending(arr) {
   for (let i = 1; i < arr.length; i++) {
     if (arr[i] < arr[i - 1]) return false;
   }
   return true;
 }
 
-export function binarySearchTrace(input: number[], target: number): OperationTrace {
+export function binarySearchTrace(input, target) {
   const arr = [...input].sort((a, b) => a - b);
   const autoSorted = !isSortedAscending(input);
   let low = 0;
   let high = arr.length - 1;
   let comparisons = 0;
 
-  const steps: ExecutionStep[] = [
+  const steps = [
     {
       id: 0,
       tag: 'START',

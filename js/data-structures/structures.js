@@ -1,14 +1,10 @@
-import type {
-  BSTNodeData,
-  ExecutionStep,
-  OperationTrace,
-} from './types';
+// Pure JS data structure operations & step-by-step execution trace generators
 
 export const MAX_LINEAR_SIZE = 8;
 export const MAX_BST_NODES = 15;
 
-export function parseNumberInput(raw: string): { ok: true; value: number } | { ok: false; error: string } {
-  const trimmed = raw.trim();
+export function parseNumberInput(raw) {
+  const trimmed = String(raw ?? '').trim();
   if (!trimmed) {
     return { ok: false, error: 'Please enter a number.' };
   }
@@ -22,8 +18,8 @@ export function parseNumberInput(raw: string): { ok: true; value: number } | { o
   return { ok: true, value: num };
 }
 
-export function parseNumberList(raw: string, minLen = 2, maxLen = 14): { ok: true; values: number[] } | { ok: false; error: string } {
-  const parts = raw
+export function parseNumberList(raw, minLen = 2, maxLen = 14) {
+  const parts = String(raw ?? '')
     .split(/[\s,]+/)
     .map((p) => p.trim())
     .filter(Boolean);
@@ -33,7 +29,7 @@ export function parseNumberList(raw: string, minLen = 2, maxLen = 14): { ok: tru
   if (parts.length > maxLen) {
     return { ok: false, error: `Use at most ${maxLen} numbers for clean animation.` };
   }
-  const values: number[] = [];
+  const values = [];
   for (const part of parts) {
     if (!/^-?\d+$/.test(part)) {
       return { ok: false, error: `"${part}" is not a valid integer.` };
@@ -47,7 +43,7 @@ export function parseNumberList(raw: string, minLen = 2, maxLen = 14): { ok: tru
   return { ok: true, values };
 }
 
-export function cloneBST(node: BSTNodeData | null): BSTNodeData | null {
+export function cloneBST(node) {
   if (!node) return null;
   return {
     value: node.value,
@@ -56,34 +52,34 @@ export function cloneBST(node: BSTNodeData | null): BSTNodeData | null {
   };
 }
 
-export function countBSTNodes(node: BSTNodeData | null): number {
+export function countBSTNodes(node) {
   if (!node) return 0;
   return 1 + countBSTNodes(node.left) + countBSTNodes(node.right);
 }
 
-export function buildBSTFromValues(values: number[]): BSTNodeData | null {
-  let root: BSTNodeData | null = null;
+export function buildBSTFromValues(values) {
+  let root = null;
   for (const v of values) {
     root = insertBSTNodeRaw(root, v);
   }
   return root;
 }
 
-function insertBSTNodeRaw(root: BSTNodeData | null, value: number): BSTNodeData {
+function insertBSTNodeRaw(root, value) {
   if (!root) return { value, left: null, right: null };
   if (value < root.value) {
-    return { ...root, left: insertBSTNodeRaw(root.left, value) };
+    return { value: root.value, left: insertBSTNodeRaw(root.left, value), right: root.right };
   }
   if (value > root.value) {
-    return { ...root, right: insertBSTNodeRaw(root.right, value) };
+    return { value: root.value, left: root.left, right: insertBSTNodeRaw(root.right, value) };
   }
   return root;
 }
 
 // ---------- STACK ----------
 
-export function stackPush(items: number[], value: number): { items: number[]; trace: OperationTrace } {
-  const steps: ExecutionStep[] = [];
+export function stackPush(items, value) {
+  const steps = [];
   const cap = MAX_LINEAR_SIZE;
 
   steps.push({
@@ -165,8 +161,8 @@ export function stackPush(items: number[], value: number): { items: number[]; tr
   };
 }
 
-export function stackPop(items: number[]): { items: number[]; trace: OperationTrace } {
-  const steps: ExecutionStep[] = [];
+export function stackPop(items) {
+  const steps = [];
   steps.push({
     id: 0,
     tag: 'START',
@@ -248,8 +244,8 @@ export function stackPop(items: number[]): { items: number[]; trace: OperationTr
   };
 }
 
-export function stackPeek(items: number[]): { items: number[]; trace: OperationTrace } {
-  const steps: ExecutionStep[] = [];
+export function stackPeek(items) {
+  const steps = [];
   steps.push({
     id: 0,
     tag: 'START',
@@ -310,8 +306,8 @@ export function stackPeek(items: number[]): { items: number[]; trace: OperationT
 
 // ---------- QUEUE ----------
 
-export function queueEnqueue(items: number[], value: number): { items: number[]; trace: OperationTrace } {
-  const steps: ExecutionStep[] = [];
+export function queueEnqueue(items, value) {
+  const steps = [];
   const cap = MAX_LINEAR_SIZE;
 
   steps.push({
@@ -390,8 +386,8 @@ export function queueEnqueue(items: number[], value: number): { items: number[];
   };
 }
 
-export function queueDequeue(items: number[]): { items: number[]; trace: OperationTrace } {
-  const steps: ExecutionStep[] = [];
+export function queueDequeue(items) {
+  const steps = [];
   steps.push({
     id: 0,
     tag: 'START',
@@ -467,8 +463,8 @@ export function queueDequeue(items: number[]): { items: number[]; trace: Operati
   };
 }
 
-export function queuePeek(items: number[]): { items: number[]; trace: OperationTrace } {
-  const steps: ExecutionStep[] = [];
+export function queuePeek(items) {
+  const steps = [];
   steps.push({
     id: 0,
     tag: 'START',
@@ -529,7 +525,7 @@ export function queuePeek(items: number[]): { items: number[]; trace: OperationT
 
 // ---------- SINGLY LINKED LIST ----------
 
-export function llInsertHead(items: number[], value: number): { items: number[]; trace: OperationTrace } {
+export function llInsertHead(items, value) {
   if (items.length >= MAX_LINEAR_SIZE) {
     return {
       items: [...items],
@@ -554,7 +550,7 @@ export function llInsertHead(items: number[], value: number): { items: number[];
   }
 
   const next = [value, ...items];
-  const steps: ExecutionStep[] = [
+  const steps = [
     {
       id: 0,
       tag: 'START',
@@ -576,9 +572,7 @@ export function llInsertHead(items: number[], value: number): { items: number[];
         : 'List was empty, so node.next points to NULL.',
       snapshot: { kind: 'linked-list', items: [...next], currentIndex: 0, edgeHighlight: items.length ? [0, 1] : null },
       lines: { python: 3, javascript: 3, c: 4, cpp: 3 },
-      variables: [
-        { name: 'node.next', value: items.length ? String(items[0]) : 'NULL' },
-      ],
+      variables: [{ name: 'node.next', value: items.length ? String(items[0]) : 'NULL' }],
     },
     {
       id: 2,
@@ -606,7 +600,7 @@ export function llInsertHead(items: number[], value: number): { items: number[];
   };
 }
 
-export function llInsertTail(items: number[], value: number): { items: number[]; trace: OperationTrace } {
+export function llInsertTail(items, value) {
   if (items.length >= MAX_LINEAR_SIZE) {
     return {
       items: [...items],
@@ -630,7 +624,7 @@ export function llInsertTail(items: number[], value: number): { items: number[];
     };
   }
 
-  const steps: ExecutionStep[] = [];
+  const steps = [];
   if (items.length === 0) {
     steps.push({
       id: 0,
@@ -665,7 +659,7 @@ export function llInsertTail(items: number[], value: number): { items: number[];
     ],
   });
 
-  const visited: number[] = [];
+  const visited = [];
   for (let i = 0; i < items.length - 1; i++) {
     visited.push(i);
     steps.push({
@@ -720,7 +714,7 @@ export function llInsertTail(items: number[], value: number): { items: number[];
   };
 }
 
-export function llInsertAt(items: number[], index: number, value: number): { items: number[]; trace: OperationTrace } {
+export function llInsertAt(items, index, value) {
   if (items.length >= MAX_LINEAR_SIZE) {
     return {
       items: [...items],
@@ -778,7 +772,7 @@ export function llInsertAt(items: number[], index: number, value: number): { ite
     };
   }
 
-  const steps: ExecutionStep[] = [
+  const steps = [
     {
       id: 0,
       tag: 'START',
@@ -866,8 +860,8 @@ export function llInsertAt(items: number[], index: number, value: number): { ite
   };
 }
 
-export function llDelete(items: number[], target: number): { items: number[]; trace: OperationTrace } {
-  const steps: ExecutionStep[] = [];
+export function llDelete(items, target) {
+  const steps = [];
   if (items.length === 0) {
     steps.push({
       id: 0,
@@ -1024,8 +1018,8 @@ export function llDelete(items: number[], target: number): { items: number[]; tr
   };
 }
 
-export function llSearch(items: number[], target: number): { items: number[]; trace: OperationTrace } {
-  const steps: ExecutionStep[] = [
+export function llSearch(items, target) {
+  const steps = [
     {
       id: 0,
       tag: 'START',
@@ -1040,7 +1034,7 @@ export function llSearch(items: number[], target: number): { items: number[]; tr
     },
   ];
 
-  const visited: number[] = [];
+  const visited = [];
   for (let i = 0; i < items.length; i++) {
     steps.push({
       id: steps.length,
@@ -1122,8 +1116,8 @@ export function llSearch(items: number[], target: number): { items: number[]; tr
   };
 }
 
-export function llTraverse(items: number[]): { items: number[]; trace: OperationTrace } {
-  const steps: ExecutionStep[] = [
+export function llTraverse(items) {
+  const steps = [
     {
       id: 0,
       tag: 'START',
@@ -1138,8 +1132,8 @@ export function llTraverse(items: number[]): { items: number[]; trace: Operation
     },
   ];
 
-  const visited: number[] = [];
-  const out: number[] = [];
+  const visited = [];
+  const out = [];
   for (let i = 0; i < items.length; i++) {
     visited.push(i);
     out.push(items[i]);
@@ -1187,8 +1181,8 @@ export function llTraverse(items: number[]): { items: number[]; trace: Operation
 
 // ---------- BINARY SEARCH TREE ----------
 
-export function bstInsert(root: BSTNodeData | null, value: number): { root: BSTNodeData | null; trace: OperationTrace } {
-  const steps: ExecutionStep[] = [];
+export function bstInsert(root, value) {
+  const steps = [];
   const total = countBSTNodes(root);
 
   if (total >= MAX_BST_NODES) {
@@ -1215,7 +1209,7 @@ export function bstInsert(root: BSTNodeData | null, value: number): { root: BSTN
   }
 
   if (!root) {
-    const newRoot: BSTNodeData = { value, left: null, right: null };
+    const newRoot = { value, left: null, right: null };
     steps.push({
       id: 0,
       tag: 'INSERT',
@@ -1236,8 +1230,8 @@ export function bstInsert(root: BSTNodeData | null, value: number): { root: BSTN
     };
   }
 
-  let curr: BSTNodeData | null = root;
-  const path: number[] = [];
+  let curr = root;
+  const path = [];
   let comparisons = 0;
 
   while (curr) {
@@ -1330,10 +1324,10 @@ export function bstInsert(root: BSTNodeData | null, value: number): { root: BSTN
   };
 }
 
-export function bstSearch(root: BSTNodeData | null, target: number): { root: BSTNodeData | null; trace: OperationTrace } {
-  const steps: ExecutionStep[] = [];
+export function bstSearch(root, target) {
+  const steps = [];
   let curr = root;
-  const path: number[] = [];
+  const path = [];
   let comparisons = 0;
 
   while (curr) {
@@ -1421,19 +1415,19 @@ export function bstSearch(root: BSTNodeData | null, target: number): { root: BST
   };
 }
 
-function findMinNode(node: BSTNodeData): BSTNodeData {
+function findMinNode(node) {
   let curr = node;
   while (curr.left) curr = curr.left;
   return curr;
 }
 
-function deleteBSTRaw(node: BSTNodeData | null, key: number): BSTNodeData | null {
+function deleteBSTRaw(node, key) {
   if (!node) return null;
   if (key < node.value) {
-    return { ...node, left: deleteBSTRaw(node.left, key) };
+    return { value: node.value, left: deleteBSTRaw(node.left, key), right: node.right };
   }
   if (key > node.value) {
-    return { ...node, right: deleteBSTRaw(node.right, key) };
+    return { value: node.value, left: node.left, right: deleteBSTRaw(node.right, key) };
   }
   if (!node.left) return node.right;
   if (!node.right) return node.left;
@@ -1445,10 +1439,10 @@ function deleteBSTRaw(node: BSTNodeData | null, key: number): BSTNodeData | null
   };
 }
 
-export function bstDelete(root: BSTNodeData | null, key: number): { root: BSTNodeData | null; trace: OperationTrace } {
-  const steps: ExecutionStep[] = [];
+export function bstDelete(root, key) {
+  const steps = [];
   let curr = root;
-  const path: number[] = [];
+  const path = [];
 
   while (curr && curr.value !== key) {
     path.push(curr.value);
@@ -1517,7 +1511,7 @@ export function bstDelete(root: BSTNodeData | null, key: number): { root: BSTNod
       variables: [{ name: 'case', value: '0 children (leaf)' }],
     });
   } else if (!curr.left || !curr.right) {
-    const childVal = (curr.left ?? curr.right)!.value;
+    const childVal = (curr.left || curr.right).value;
     steps.push({
       id: steps.length,
       tag: 'DELETE',
@@ -1568,18 +1562,15 @@ export function bstDelete(root: BSTNodeData | null, key: number): { root: BSTNod
   };
 }
 
-export function bstTraverse(
-  root: BSTNodeData | null,
-  order: 'inorder' | 'preorder' | 'postorder',
-): { root: BSTNodeData | null; trace: OperationTrace } {
-  const opKey = `bst-${order}` as const;
+export function bstTraverse(root, order) {
+  const opKey = `bst-${order}`;
   const labelMap = {
     inorder: 'Inorder Traversal',
     preorder: 'Preorder Traversal',
     postorder: 'Postorder Traversal',
   };
-  const steps: ExecutionStep[] = [];
-  const visited: number[] = [];
+  const steps = [];
+  const visited = [];
 
   if (!root) {
     steps.push({
@@ -1602,7 +1593,7 @@ export function bstTraverse(
     };
   }
 
-  const walk = (node: BSTNodeData | null) => {
+  const walk = (node) => {
     if (!node) return;
     if (order === 'preorder') {
       visited.push(node.value);
@@ -1610,7 +1601,7 @@ export function bstTraverse(
         id: steps.length,
         tag: 'VISIT',
         title: `Visit ${node.value}`,
-        explanation: `Preorder visits root before left and right subtrees.`,
+        explanation: 'Preorder visits root before left and right subtrees.',
         snapshot: { kind: 'bst', root: cloneBST(root), activeValue: node.value, visitedValues: [...visited], traversalOutput: [...visited] },
         lines: { python: 4, javascript: 3, c: 3, cpp: 3 },
         variables: [
@@ -1660,12 +1651,7 @@ export function bstTraverse(
     title: 'Traversal complete',
     explanation: `${labelMap[order]} result: ${visited.join(' → ')}.`,
     snapshot: { kind: 'bst', root: cloneBST(root), visitedValues: [...visited], traversalOutput: [...visited] },
-    lines: {
-      python: order === 'inorder' ? 6 : order === 'preorder' ? 6 : 6,
-      javascript: 6,
-      c: 5,
-      cpp: 5,
-    },
+    lines: { python: 6, javascript: 6, c: 5, cpp: 5 },
     variables: [{ name: 'output', value: `[${visited.join(', ')}]` }],
   });
 

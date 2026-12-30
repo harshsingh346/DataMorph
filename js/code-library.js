@@ -1,6 +1,6 @@
-import type { CodeEntry, OperationKey } from './types';
+// DataMorph multi-language code & complexity library (Python, JavaScript, C, C++, Pseudocode)
 
-export const CODE_LIBRARY: Record<OperationKey, CodeEntry> = {
+export const CODE_LIBRARY = {
   'stack-push': {
     key: 'stack-push',
     group: 'stack',
@@ -1297,4 +1297,4 @@ export const CODE_LIBRARY: Record<OperationKey, CodeEntry> = {
   },
 };
 
-export const ALL_CODE_KEYS: OperationKey[] = Object.keys(CODE_LIBRARY) as OperationKey[];
+export const ALL_CODE_KEYS = Object.keys(CODE_LIBRARY);

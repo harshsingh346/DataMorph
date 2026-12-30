@@ -1,6 +1,4 @@
-import type { Challenge } from './types';
-
-export const CHALLENGES: Challenge[] = [
+export const CHALLENGES = [
   {
     id: 'stack-lifo-1',
     topic: 'stack',
@@ -28,7 +26,7 @@ export const CHALLENGES: Challenge[] = [
     difficulty: 'Beginner',
     prompt: 'What is the time complexity of inserting a new node at the head of a singly linked list?',
     snippetLanguage: 'c',
-    snippet: `node->next = head;\nhead = node;`,
+    snippet: 'node->next = head;\nhead = node;',
     options: ['O(1)', 'O(log n)', 'O(n)', 'O(n²)'],
     correctIndex: 0,
     explanation: 'Inserting at the head only updates two pointer references and never traverses the list, regardless of length n.',
@@ -105,7 +103,7 @@ export const CHALLENGES: Challenge[] = [
     difficulty: 'Beginner',
     prompt: 'Array is [5, 12, 18, 23, 31, 47, 59]. Searching for 47 with Binary Search: what is the very first mid value inspected?',
     snippetLanguage: 'python',
-    snippet: `low, high = 0, 6\nmid = (low + high) // 2`,
+    snippet: 'low, high = 0, 6\nmid = (low + high) // 2',
     options: ['18', '23', '31', '47'],
     correctIndex: 1,
     explanation: 'With low = 0 and high = 6, mid = (0 + 6) // 2 = 3. The element at index 3 is 23.',
@@ -127,7 +125,7 @@ export const CHALLENGES: Challenge[] = [
     difficulty: 'Beginner',
     prompt: 'In C++, which std::vector method removes the top element of a stack without returning it?',
     snippetLanguage: 'cpp',
-    snippet: `int top = st.back();\n// remove top element:`,
+    snippet: 'int top = st.back();\n// remove top element:',
     options: ['st.pop()', 'st.pop_back()', 'st.shift()', 'st.remove_last()'],
     correctIndex: 1,
     explanation: 'C++ std::vector uses st.back() to read the top and st.pop_back() to remove it in O(1) time.',
