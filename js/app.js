@@ -40,6 +40,7 @@ import {
   primTrace,
 } from './algorithms/graphs.js';
 import { CHALLENGES } from './challenges.js';
+import { ALL_CONCEPT_KEYS, CONCEPT_CATEGORIES, TOPIC_CONCEPTS } from './concepts.js';
 import {
   createInitialState,
   formatRelativeTime,
@@ -221,6 +222,12 @@ const practiceState = {
   filter: 'all',
 };
 
+// Concepts state
+const conceptsState = {
+  category: 'all',
+  selectedId: 'stack',
+};
+
 // History state
 const historyState = {
   confirmClear: false,
@@ -367,6 +374,13 @@ function navigate(page, opts = {}) {
   }
   if (page === 'algorithms' && opts.algo) {
     switchAlgorithm(opts.algo, false);
+  }
+  if (page === 'concepts' && opts.topic && TOPIC_CONCEPTS[opts.topic]) {
+    conceptsState.selectedId = opts.topic;
+    conceptsState.category = 'all';
+  }
+  if (page === 'practice' && opts.filter) {
+    practiceState.filter = opts.filter;
   }
 
   syncNavUI();
@@ -604,6 +618,7 @@ function renderExplorer() {
       </section>
 
       <div id="active-trace-region">${renderExplorerTraceRegion()}</div>
+      <div id="active-concept-region">${renderInlineConceptPanel(explorer.structure)}</div>
     </div>
   `;
 }
@@ -737,6 +752,7 @@ function renderAlgorithms() {
       </section>
 
       <div id="active-trace-region">${renderAlgorithmsTraceRegion()}</div>
+      <div id="active-concept-region">${renderInlineConceptPanel(algoState.selected)}</div>
     </div>
   `;
 }
@@ -777,6 +793,196 @@ function renderAlgorithmsTraceRegion() {
       savedJustNow,
       showSave: true,
     })}
+  `;
+}
+
+function renderConceptComplexityGrid(c) {
+  if (c.category === 'structure') {
+    return `
+      <div class="concept-metrics">
+        <div class="concept-metric"><span class="concept-metric-label">Access</span><span class="concept-metric-val mono">${escapeHtml(c.complexity.access)}</span></div>
+        <div class="concept-metric"><span class="concept-metric-label">Search</span><span class="concept-metric-val mono">${escapeHtml(c.complexity.search)}</span></div>
+        <div class="concept-metric"><span class="concept-metric-label">Insert</span><span class="concept-metric-val mono">${escapeHtml(c.complexity.insert)}</span></div>
+        <div class="concept-metric"><span class="concept-metric-label">Delete</span><span class="concept-metric-val mono">${escapeHtml(c.complexity.delete)}</span></div>
+        <div class="concept-metric"><span class="concept-metric-label">Space</span><span class="concept-metric-val mono">${escapeHtml(c.complexity.space)}</span></div>
+      </div>
+    `;
+  }
+  return `
+    <div class="concept-metrics">
+      <div class="concept-metric"><span class="concept-metric-label">Best</span><span class="concept-metric-val mono c-best">${escapeHtml(c.complexity.best)}</span></div>
+      <div class="concept-metric"><span class="concept-metric-label">Average</span><span class="concept-metric-val mono c-avg">${escapeHtml(c.complexity.average)}</span></div>
+      <div class="concept-metric"><span class="concept-metric-label">Worst</span><span class="concept-metric-val mono c-worst">${escapeHtml(c.complexity.worst)}</span></div>
+      <div class="concept-metric"><span class="concept-metric-label">Space</span><span class="concept-metric-val mono">${escapeHtml(c.complexity.space)}</span></div>
+    </div>
+  `;
+}
+
+function renderInlineConceptPanel(topicId) {
+  const c = TOPIC_CONCEPTS[topicId];
+  if (!c) return '';
+
+  const stepsHtml = c.working.map((step, i) => `
+    <li>
+      <span class="concept-step-num mono">${i + 1}</span>
+      <span>${escapeHtml(step)}</span>
+    </li>
+  `).join('');
+
+  const termsHtml = c.concepts.slice(0, 4).map((item) => `
+    <div class="concept-term-row">
+      <dt>${escapeHtml(item.term)}</dt>
+      <dd>${escapeHtml(item.desc)}</dd>
+    </div>
+  `).join('');
+
+  return `
+    <section class="card concept-inline-panel" aria-label="Theory and working for ${escapeHtml(c.title)}">
+      <div class="concept-inline-head">
+        <div>
+          <span class="concept-kicker mono">${escapeHtml(c.categoryLabel)} · Theory &amp; Working</span>
+          <h2 class="concept-inline-title">How ${escapeHtml(c.title)} Works</h2>
+        </div>
+        <div class="concept-inline-actions">
+          <button type="button" class="btn btn-sm btn-outline" data-nav="concepts" data-topic="${escapeHtml(c.id)}">Full Guide</button>
+          <button type="button" class="btn btn-sm btn-secondary" data-nav="practice" data-filter="${escapeHtml(c.practiceFilter)}">Practice ${ICONS.arrowRight}</button>
+        </div>
+      </div>
+
+      <p class="concept-about-text">${escapeHtml(c.about)}</p>
+      ${renderConceptComplexityGrid(c)}
+
+      <div class="concept-inline-cols">
+        <div class="concept-block">
+          <h3 class="concept-subhead">Step-by-Step Working</h3>
+          <ol class="concept-steps">${stepsHtml}</ol>
+        </div>
+        <div class="concept-block">
+          <h3 class="concept-subhead">Core Concepts</h3>
+          <dl class="concept-terms">${termsHtml}</dl>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderConcepts() {
+  const visibleKeys = ALL_CONCEPT_KEYS.filter(
+    (k) => conceptsState.category === 'all' || TOPIC_CONCEPTS[k].category === conceptsState.category,
+  );
+  const selected = TOPIC_CONCEPTS[conceptsState.selectedId] || TOPIC_CONCEPTS[visibleKeys[0]] || TOPIC_CONCEPTS.stack;
+
+  const catTabs = CONCEPT_CATEGORIES.map((cat) => `
+    <button type="button" class="tab-btn ${conceptsState.category === cat.id ? 'active' : ''}" data-action="concept-cat" data-cat="${cat.id}">
+      ${escapeHtml(cat.label)}
+    </button>
+  `).join('');
+
+  const sidebarItems = visibleKeys.map((k) => {
+    const item = TOPIC_CONCEPTS[k];
+    return `
+      <button type="button" class="concept-list-btn ${selected.id === k ? 'active' : ''}" data-action="concept-select" data-topic="${escapeHtml(k)}">
+        <span class="concept-list-title">${escapeHtml(item.shortLabel)}</span>
+        <span class="concept-list-meta mono">${escapeHtml(item.categoryLabel)}</span>
+      </button>
+    `;
+  }).join('');
+
+  const stepsHtml = selected.working.map((step, i) => `
+    <li>
+      <span class="concept-step-num mono">${i + 1}</span>
+      <span>${escapeHtml(step)}</span>
+    </li>
+  `).join('');
+
+  const termsHtml = selected.concepts.map((item) => `
+    <div class="concept-term-row">
+      <dt>${escapeHtml(item.term)}</dt>
+      <dd>${escapeHtml(item.desc)}</dd>
+    </div>
+  `).join('');
+
+  const propsHtml = selected.properties.map((p) => `<span class="concept-prop">${escapeHtml(p)}</span>`).join('');
+  const appsHtml = selected.applications.map((a) => `<li>${escapeHtml(a)}</li>`).join('');
+  const prosHtml = selected.strengths.map((s) => `<li>${escapeHtml(s)}</li>`).join('');
+  const consHtml = selected.limitations.map((l) => `<li>${escapeHtml(l)}</li>`).join('');
+
+  const vizAttrs = selected.visualize.structure
+    ? `data-nav="${selected.visualize.page}" data-structure="${selected.visualize.structure}"`
+    : selected.visualize.algo
+      ? `data-nav="${selected.visualize.page}" data-algo="${selected.visualize.algo}"`
+      : `data-nav="${selected.visualize.page}"`;
+
+  return `
+    <div class="container page-wrap">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Concepts &amp; Theory Guide</h1>
+          <p class="page-desc">Understand how every data structure and algorithm works, key rules, complexities, and real-world trade-offs.</p>
+        </div>
+        <div class="tab-group" role="tablist" aria-label="Filter concept category">${catTabs}</div>
+      </div>
+
+      <div class="concept-layout">
+        <aside class="concept-sidebar card" aria-label="Topics list">
+          <div class="concept-sidebar-head mono">${visibleKeys.length} Topics</div>
+          <div class="concept-list">${sidebarItems}</div>
+        </aside>
+
+        <article class="card concept-detail">
+          <header class="concept-detail-head">
+            <div>
+              <span class="concept-kicker mono">${escapeHtml(selected.categoryLabel)}</span>
+              <h2 class="concept-detail-title">${escapeHtml(selected.title)}</h2>
+              <p class="concept-tagline">${escapeHtml(selected.tagline)}</p>
+            </div>
+            <div class="concept-detail-actions">
+              <button type="button" class="btn btn-primary btn-sm" ${vizAttrs}>${escapeHtml(selected.visualize.label)}</button>
+              <button type="button" class="btn btn-outline btn-sm" data-nav="practice" data-filter="${escapeHtml(selected.practiceFilter)}">Practice Quiz</button>
+            </div>
+          </header>
+
+          <div class="concept-props-row">${propsHtml}</div>
+
+          <section class="concept-section">
+            <h3 class="concept-subhead">About ${escapeHtml(selected.title)}</h3>
+            <p class="concept-about-text">${escapeHtml(selected.about)}</p>
+          </section>
+
+          <section class="concept-section">
+            <h3 class="concept-subhead">Complexity &amp; Performance</h3>
+            ${renderConceptComplexityGrid(selected)}
+            <p class="concept-note">${escapeHtml(selected.complexity.note)}</p>
+          </section>
+
+          <section class="concept-section">
+            <h3 class="concept-subhead">How It Works (Step-by-Step)</h3>
+            <ol class="concept-steps">${stepsHtml}</ol>
+          </section>
+
+          <section class="concept-section">
+            <h3 class="concept-subhead">Core Concepts &amp; Terminology</h3>
+            <dl class="concept-terms concept-terms-grid">${termsHtml}</dl>
+          </section>
+
+          <section class="concept-section">
+            <h3 class="concept-subhead">Real-World Applications</h3>
+            <ul class="concept-bullets">${appsHtml}</ul>
+          </section>
+
+          <div class="concept-tradeoffs">
+            <section class="concept-tradeoff-box">
+              <h3 class="concept-subhead concept-subhead-good">Strengths</h3>
+              <ul class="concept-bullets">${prosHtml}</ul>
+            </section>
+            <section class="concept-tradeoff-box">
+              <h3 class="concept-subhead concept-subhead-warn">Limitations</h3>
+              <ul class="concept-bullets">${consHtml}</ul>
+            </section>
+          </div>
+        </article>
+      </div>
+    </div>
   `;
 }
 
@@ -1170,9 +1376,17 @@ function renderReplayRegion() {
 function renderActiveTraceSection() {
   const region = document.getElementById('active-trace-region');
   if (!region) return;
-  if (currentPage === 'explorer') region.innerHTML = renderExplorerTraceRegion();
-  else if (currentPage === 'algorithms') region.innerHTML = renderAlgorithmsTraceRegion();
-  else if (currentPage === 'history' && historyState.replayRecord) region.innerHTML = renderReplayRegion();
+  if (currentPage === 'explorer') {
+    region.innerHTML = renderExplorerTraceRegion();
+    const conceptRegion = document.getElementById('active-concept-region');
+    if (conceptRegion) conceptRegion.innerHTML = renderInlineConceptPanel(explorer.structure);
+  } else if (currentPage === 'algorithms') {
+    region.innerHTML = renderAlgorithmsTraceRegion();
+    const conceptRegion = document.getElementById('active-concept-region');
+    if (conceptRegion) conceptRegion.innerHTML = renderInlineConceptPanel(algoState.selected);
+  } else if (currentPage === 'history' && historyState.replayRecord) {
+    region.innerHTML = renderReplayRegion();
+  }
 }
 
 function renderPage() {
@@ -1187,6 +1401,9 @@ function renderPage() {
       break;
     case 'algorithms':
       appEl.innerHTML = renderAlgorithms();
+      break;
+    case 'concepts':
+      appEl.innerHTML = renderConcepts();
       break;
     case 'codelab':
       appEl.innerHTML = renderCodeLab();
@@ -1525,6 +1742,8 @@ document.addEventListener('click', (e) => {
     navigate(navBtn.dataset.nav, {
       structure: navBtn.dataset.structure,
       algo: navBtn.dataset.algo,
+      topic: navBtn.dataset.topic,
+      filter: navBtn.dataset.filter,
     });
     return;
   }
@@ -1609,6 +1828,17 @@ document.addEventListener('click', (e) => {
       break;
     case 'graph-reset-preset':
       resetGraphPreset();
+      break;
+    case 'concept-cat': {
+      conceptsState.category = actionEl.dataset.cat;
+      const first = ALL_CONCEPT_KEYS.find((k) => conceptsState.category === 'all' || TOPIC_CONCEPTS[k].category === conceptsState.category);
+      if (first) conceptsState.selectedId = first;
+      renderPage();
+      break;
+    }
+    case 'concept-select':
+      conceptsState.selectedId = actionEl.dataset.topic;
+      renderPage();
       break;
     case 'lab-group': {
       labState.groupFilter = actionEl.dataset.group;

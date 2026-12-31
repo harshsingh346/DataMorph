@@ -40,6 +40,7 @@ import {
 } from './algorithms/graphs.js';
 import { tokenizeLine } from './syntax-highlight.js';
 import { CHALLENGES } from './challenges.js';
+import { ALL_CONCEPT_KEYS, TOPIC_CONCEPTS } from './concepts.js';
 
 const LANGS = ['python', 'javascript', 'c', 'cpp'];
 
@@ -326,5 +327,37 @@ test('practice arena has unique valid challenges with at least 10 per topic', ()
 
   for (const [topic, count] of Object.entries(buckets)) {
     assert.ok(count >= 10, `Expected at least 10 questions for ${topic}, found ${count}`);
+  }
+});
+
+test('all 15 topics have complete theory, step-by-step working, and core concepts', () => {
+  const required = [
+    'stack',
+    'queue',
+    'linked-list',
+    'bst',
+    'bubble',
+    'selection',
+    'insertion',
+    'linear',
+    'binary',
+    'dfs',
+    'bfs',
+    'dijkstra',
+    'prim',
+    'floyd-warshall',
+    'complexity',
+  ];
+  assert.deepEqual(ALL_CONCEPT_KEYS.sort(), [...required].sort());
+  for (const key of required) {
+    const c = TOPIC_CONCEPTS[key];
+    assert.ok(c.title && c.about && c.tagline, `Missing title/about/tagline on ${key}`);
+    assert.ok(Array.isArray(c.working) && c.working.length >= 4, `Expected >=4 working steps on ${key}`);
+    assert.ok(Array.isArray(c.concepts) && c.concepts.length >= 4, `Expected >=4 core concepts on ${key}`);
+    assert.ok(c.complexity && c.complexity.space && c.complexity.note, `Missing complexity on ${key}`);
+    assert.ok(Array.isArray(c.applications) && c.applications.length >= 3, `Expected >=3 applications on ${key}`);
+    assert.ok(Array.isArray(c.strengths) && c.strengths.length >= 3, `Expected >=3 strengths on ${key}`);
+    assert.ok(Array.isArray(c.limitations) && c.limitations.length >= 3, `Expected >=3 limitations on ${key}`);
+    assert.ok(c.practiceFilter && c.visualize && c.visualize.page, `Missing navigation targets on ${key}`);
   }
 });
