@@ -39,6 +39,7 @@ import {
   primTrace,
 } from './algorithms/graphs.js';
 import { tokenizeLine } from './syntax-highlight.js';
+import { CHALLENGES } from './challenges.js';
 
 const LANGS = ['python', 'javascript', 'c', 'cpp'];
 
@@ -291,4 +292,39 @@ test('graph algorithms (DFS, BFS, Dijkstra, Prim, Floyd-Warshall) produce accura
   const lastMatrix = fw.steps[fw.steps.length - 1].snapshot.matrix;
   assert.equal(lastMatrix[0][3], 6);
   assert.equal(lastMatrix[0][2], 5);
+});
+
+test('practice arena has unique valid challenges with at least 10 per topic', () => {
+  const ids = new Set();
+  const buckets = {
+    stack: 0,
+    queue: 0,
+    'linked-list': 0,
+    bst: 0,
+    sorting: 0,
+    searching: 0,
+    graph: 0,
+    complexity: 0,
+  };
+
+  for (const ch of CHALLENGES) {
+    assert.ok(ch.id && !ids.has(ch.id), `Duplicate or missing challenge id: ${ch.id}`);
+    ids.add(ch.id);
+    assert.ok(ch.prompt && ch.explanation, `Missing prompt/explanation on ${ch.id}`);
+    assert.ok(Array.isArray(ch.options) && ch.options.length === 4, `Expected 4 options on ${ch.id}`);
+    assert.ok(
+      Number.isInteger(ch.correctIndex) && ch.correctIndex >= 0 && ch.correctIndex < ch.options.length,
+      `Invalid correctIndex on ${ch.id}`,
+    );
+
+    if (['bubble', 'selection', 'insertion'].includes(ch.topic)) buckets.sorting += 1;
+    else if (['binary-search', 'linear-search'].includes(ch.topic)) buckets.searching += 1;
+    else if (['dfs', 'bfs', 'dijkstra', 'prim', 'floyd-warshall'].includes(ch.topic)) buckets.graph += 1;
+    else if (ch.topic in buckets) buckets[ch.topic] += 1;
+    else assert.fail(`Unknown practice topic ${ch.topic} on ${ch.id}`);
+  }
+
+  for (const [topic, count] of Object.entries(buckets)) {
+    assert.ok(count >= 10, `Expected at least 10 questions for ${topic}, found ${count}`);
+  }
 });

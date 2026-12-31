@@ -16,7 +16,7 @@ const CANONICAL_TOPICS = new Set(['stack', 'queue', 'linked-list', 'bst', 'sorti
 
 function normalizeTopic(topic) {
   if (topic === 'bubble' || topic === 'selection' || topic === 'insertion') return 'sorting';
-  if (topic === 'binary-search') return 'searching';
+  if (topic === 'binary-search' || topic === 'linear-search') return 'searching';
   if (topic === 'dfs' || topic === 'bfs' || topic === 'dijkstra' || topic === 'prim' || topic === 'floyd-warshall') return 'graph';
   return CANONICAL_TOPICS.has(topic) ? topic : null;
 }

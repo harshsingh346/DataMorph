@@ -919,23 +919,28 @@ function renderCodeLab() {
   `;
 }
 
+function matchesQuizFilter(challenge, filterId) {
+  if (filterId === 'all') return true;
+  if (filterId === 'sorting') return ['bubble', 'selection', 'insertion'].includes(challenge.topic);
+  if (filterId === 'searching') return ['binary-search', 'linear-search'].includes(challenge.topic);
+  if (filterId === 'graph') return ['dfs', 'bfs', 'dijkstra', 'prim', 'floyd-warshall'].includes(challenge.topic);
+  return challenge.topic === filterId;
+}
+
 function renderPractice() {
-  const filtered = CHALLENGES.filter((c) => {
-    if (practiceState.filter === 'all') return true;
-    if (practiceState.filter === 'sorting') return ['bubble', 'selection', 'insertion'].includes(c.topic);
-    if (practiceState.filter === 'searching') return ['binary-search'].includes(c.topic);
-    if (practiceState.filter === 'graph') return ['dfs', 'bfs', 'dijkstra', 'prim', 'floyd-warshall'].includes(c.topic);
-    return c.topic === practiceState.filter;
-  });
+  const filtered = CHALLENGES.filter((c) => matchesQuizFilter(c, practiceState.filter));
 
   const answeredCount = Object.keys(learning.completedChallenges).length;
   const correctCount = Object.values(learning.completedChallenges).filter((c) => c.correct).length;
 
-  const filterBtns = QUIZ_FILTERS.map((f) => `
-    <button type="button" class="tab-btn ${practiceState.filter === f.id ? 'active' : ''}" data-action="quiz-filter" data-filter="${f.id}">
-      ${f.label}
-    </button>
-  `).join('');
+  const filterBtns = QUIZ_FILTERS.map((f) => {
+    const count = CHALLENGES.filter((c) => matchesQuizFilter(c, f.id)).length;
+    return `
+      <button type="button" class="tab-btn ${practiceState.filter === f.id ? 'active' : ''}" data-action="quiz-filter" data-filter="${f.id}">
+        ${f.label} <span class="tab-count">${count}</span>
+      </button>
+    `;
+  }).join('');
 
   const cardsHtml = filtered.map((ch, idx) => {
     const record = learning.completedChallenges[ch.id];
@@ -1517,7 +1522,10 @@ document.addEventListener('click', (e) => {
   if (!(e.target instanceof Element)) return;
   const navBtn = e.target.closest('[data-nav]');
   if (navBtn) {
-    navigate(navBtn.dataset.nav);
+    navigate(navBtn.dataset.nav, {
+      structure: navBtn.dataset.structure,
+      algo: navBtn.dataset.algo,
+    });
     return;
   }
 

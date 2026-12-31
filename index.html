@@ -50,18 +50,93 @@
     <main id="app" class="main-content" tabindex="-1"></main>
 
     <footer class="site-footer">
-      <div class="container footer-inner">
-        <div class="footer-brand">
-          <span class="footer-title">DataMorph</span>
-          <span class="sep" aria-hidden="true">·</span>
-          <span>Interactive Data Structure &amp; Algorithm Visualizer</span>
+      <div class="container footer-top">
+        <div class="footer-brand-col">
+          <button type="button" class="footer-logo" data-nav="dashboard" aria-label="DataMorph Home">
+            <svg width="24" height="20" viewBox="0 0 28 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="5" cy="11" r="3" fill="currentColor" stroke="none"/>
+              <circle cx="23" cy="5" r="3" fill="currentColor" stroke="none"/>
+              <circle cx="23" cy="17" r="3" fill="currentColor" stroke="none"/>
+              <line x1="8" y1="9.8" x2="20" y2="6.2"/>
+              <line x1="8" y1="12.2" x2="20" y2="15.8"/>
+            </svg>
+            <span class="footer-logo-text">DataMorph</span>
+            <span class="footer-logo-cursor" aria-hidden="true">_</span>
+          </button>
+          <p class="footer-tagline">Your interactive blueprint for data structures &amp; algorithms.</p>
+          <div class="footer-icon-row" aria-label="Quick visualizer links">
+            <button type="button" class="footer-icon-btn" data-nav="explorer" data-structure="stack" title="Stack Explorer" aria-label="Open Stack Explorer">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            </button>
+            <button type="button" class="footer-icon-btn" data-nav="algorithms" data-algo="dfs" title="Graph Algorithms" aria-label="Open Graph Algorithms">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><line x1="8.3" y1="10.9" x2="15.7" y2="7.1"/><line x1="8.3" y1="13.1" x2="15.7" y2="16.9"/></svg>
+            </button>
+            <button type="button" class="footer-icon-btn" data-nav="codelab" title="Code & Complexity Lab" aria-label="Open Code & Complexity Lab">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            </button>
+            <button type="button" class="footer-icon-btn" data-nav="practice" title="Practice Arena" aria-label="Open Practice Arena">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+            </button>
+            <button type="button" class="footer-icon-btn" data-nav="history" title="Learning History" aria-label="Open Learning History">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+            </button>
+          </div>
         </div>
-        <div class="footer-links">
-          <button type="button" data-nav="explorer">Explorer</button>
-          <button type="button" data-nav="algorithms">Algorithms</button>
-          <button type="button" data-nav="codelab">Code Lab</button>
-          <button type="button" data-nav="practice">Practice</button>
-          <button type="button" data-nav="history">History</button>
+
+        <nav class="footer-col" aria-label="DataMorph pages">
+          <h3 class="footer-col-title">DataMorph</h3>
+          <ul class="footer-col-list">
+            <li><button type="button" data-nav="dashboard">Dashboard</button></li>
+            <li><button type="button" data-nav="explorer">Explorer</button></li>
+            <li><button type="button" data-nav="algorithms">Algorithm Studio</button></li>
+            <li><button type="button" data-nav="codelab">Code &amp; Complexity Lab</button></li>
+            <li><button type="button" data-nav="practice">Practice Arena</button></li>
+            <li><button type="button" data-nav="history">Learning History</button></li>
+          </ul>
+        </nav>
+
+        <nav class="footer-col" aria-label="Data structures">
+          <h3 class="footer-col-title">Structures</h3>
+          <ul class="footer-col-list">
+            <li><button type="button" data-nav="explorer" data-structure="stack">Stack (LIFO)</button></li>
+            <li><button type="button" data-nav="explorer" data-structure="queue">Queue (FIFO)</button></li>
+            <li><button type="button" data-nav="explorer" data-structure="linked-list">Singly Linked List</button></li>
+            <li><button type="button" data-nav="explorer" data-structure="bst">Binary Search Tree</button></li>
+          </ul>
+        </nav>
+
+        <nav class="footer-col" aria-label="Algorithms">
+          <h3 class="footer-col-title">Algorithms</h3>
+          <ul class="footer-col-list">
+            <li><button type="button" data-nav="algorithms" data-algo="bubble">Sorting Algorithms</button></li>
+            <li><button type="button" data-nav="algorithms" data-algo="binary">Searching Algorithms</button></li>
+            <li><button type="button" data-nav="algorithms" data-algo="dfs">DFS (Stack)</button></li>
+            <li><button type="button" data-nav="algorithms" data-algo="bfs">BFS (Queue)</button></li>
+            <li><button type="button" data-nav="algorithms" data-algo="dijkstra">Dijkstra&rsquo;s Algorithm</button></li>
+            <li><button type="button" data-nav="algorithms" data-algo="prim">Prim&rsquo;s MST</button></li>
+            <li><button type="button" data-nav="algorithms" data-algo="floyd-warshall">Floyd&ndash;Warshall</button></li>
+          </ul>
+        </nav>
+      </div>
+
+      <div class="footer-divider">
+        <div class="container footer-legal">
+          <div class="footer-legal-row">
+            <div class="footer-wordmark-wrap">
+              <span class="footer-wordmark">DataMorph</span>
+              <span class="footer-wordmark-sep" aria-hidden="true"></span>
+              <span class="footer-wordmark-sub">DSA</span>
+            </div>
+            <div class="footer-legal-links">
+              <button type="button" data-nav="codelab">Code Lab</button>
+              <button type="button" data-nav="practice">Practice Arena</button>
+              <button type="button" data-nav="history">Local Storage &amp; History</button>
+              <button type="button" data-nav="algorithms" data-algo="dfs">Graph Suite</button>
+            </div>
+          </div>
+          <p class="footer-copy">
+            &copy; 2026 <span class="footer-copy-brand">DataMorph</span>. All rights reserved. Interactive visualizations and progress are stored locally in your browser &mdash; explore code in <button type="button" class="footer-inline-link" data-nav="codelab">Python, JavaScript, C, and C++</button>.
+          </p>
         </div>
       </div>
     </footer>
